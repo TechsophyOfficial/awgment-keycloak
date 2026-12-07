@@ -1,0 +1,99 @@
+name: Feature Request
+description: Propose a new feature, realm configuration change, theme update, or SPI enhancement for awgment-keycloak
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing an improvement to **awgment-keycloak**!
+        Please search existing issues and review the repository structure (`Dockerfile`, `imports/`, `themes/`, and the Keycloak 26 Quarkus architecture) before submitting so we can avoid duplicates and keep realm security boundaries intact.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Domain Area
+      description: Select the primary area of awgment-keycloak this feature affects.
+      options:
+        - Keycloak 26 Quarkus Packaging & Dockerfile
+        - Realm Configuration & Security Contract
+        - Themes (Login / Email / Account / Admin)
+        - Custom Providers & SPIs
+        - Identity Brokering & Mappers
+        - Local Docker / CI & Docs
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: user-story
+    attributes:
+      label: User Story / Use Case
+      description: Describe who needs this capability, what problem it solves, and the desired outcome.
+      placeholder: |
+        As a <role, e.g., platform admin / tenant admin / integrator>,
+        I want <capability>,
+        so that <business or operational outcome>.
+
+        Current limitation or context:
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-solution
+    attributes:
+      label: Proposed Solution
+      description: Outline the expected behavior, Keycloak 26 Quarkus configuration, realm/client/mapper changes, theme updates, or custom SPI details.
+      placeholder: |
+        - Dockerfile / Quarkus build or runtime options:
+        - Realm export (`imports/`) / Client / Mapper / User Profile changes:
+        - Theme templates or custom provider SPI impact:
+        - Environment variables (`docker.env`) & migration considerations:
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: List verifiable conditions required for this feature to be considered done (happy path, security contract, container build/startup, docs).
+      placeholder: |
+        - [ ] Happy path behavior works as specified in Keycloak 26 (Quarkus)
+        - [ ] Realm security contract enforced (no unintended default roles, safe token TTL/mappers, fail-closed checks)
+        - [ ] Container builds and starts cleanly with expected providers, themes, or realm imports
+        - [ ] Documentation (`README.md`, `docker.env`, deployment manifests) and verification steps updated
+    validations:
+      required: true
+
+  - type: textarea
+    id: security-impact
+    attributes:
+      label: Security, Multi-Tenancy & Compatibility Impact
+      description: Optional. Note any impacts on realm isolation, IdP first-broker-login linking, token `aud`/`identity_provider` mappers, admin-only user profile attributes, or backward compatibility.
+      placeholder: |
+        - Realm security contract & token claim implications:
+        - Backward compatibility / upgrade considerations (e.g., WildFly to Quarkus migration):
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Optional. Describe any workarounds or alternative designs you considered.
+      placeholder: |
+        Describe alternative approaches and why the proposed solution is preferred.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: submission-checklist
+    attributes:
+      label: Pre-Submission Checklist
+      description: Confirm the following before submitting.
+      options:
+        - label: I have searched existing issues and reviewed the repository setup to confirm this is not a duplicate.
+          required: true
+        - label: I have removed any secrets, client secrets, tokens, internal URLs, or real PII/PHI from this issue.
+          required: true
