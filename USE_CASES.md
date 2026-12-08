@@ -15,14 +15,14 @@
 
 | # | Control Area | Defined Guarantee & Mechanism | Explicit Failure Assumption / Boundary |
 | :--- | :--- | :--- | :--- |
-| **1** | **Immutable Quarkus 26.0.5 Build & Zero Legacy SPIs** | Multi-stage `Dockerfile` on `quay.io/keycloak/keycloak:26.0.5` executing `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`. Runs as non-root `USER 1000`. All WildFly/JBoss configs, legacy EARs, custom SMS OTP JARs, Apple social JAR, and `ts_awgment_user_register_spi.jar` (plus its embedded RSA-4096 keypair) are removed. | Startup uses `kc.sh start --optimized`; runtime DB/hostname/proxy flags are injected via `KC_*` environment variables, never baked into the image. |
+| **1** | **Immutable Quarkus 26.0.5 Build & Zero Legacy SPIs** | Multi-stage `Dockerfile` on `quay.io/keycloak/keycloak:26.0.5` executing `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`. Runs as non-root `USER 1000`. All WildFly/JBoss configs, legacy EARs, custom SMS OTP JARs, Apple social JAR, and `ts_awgment_user_register_spi.jar` (plus its embedded RSA-4096 keypair) are removed; only a minimal, zero-external-dependency, audited Keycloak 26 Jakarta EE login-forms branding resolver (`UC-THM-04`) is permitted in `/opt/keycloak/providers/` if required. | Startup uses `kc.sh start --optimized`; runtime DB/hostname/proxy flags are injected via `KC_*` environment variables, never baked into the image. |
 | **2** | **Platform Control Realm vs. Tenant Realm Isolation** | Separates the **Platform Control Realm** (`platform`, holding Tier 0 `awgment-platform-admin` on `awgment-account`) from **Tenant Realms** (`<tenantId>`). Tenant realms MUST NOT define `awgment-platform-admin` at realm or trusted-client level. `master` is reserved solely for bootstrap/infrastructure operations (`admin-cli` / initial setup). | Assumes `awgment-app-account` enforces `awgment.security.platform-realm` exclusivity on `/accounts/v2/tenants/**` and validates `iss` before JWKS resolution. |
 | **3** | **Keycloak 26 Realm Security Contract** | Every tenant realm complies with `KeycloakRealmContractVerifier` before `ACTIVE` admission: zero default Awgment roles/composites/groups, `1 <= accessTokenLifespan <= 300`, `duplicateEmailsAllowed = false`, `verifyEmail = true` when `registrationAllowed = true`, `internationalizationEnabled = true`, non-blank `defaultLocale`, `bruteForceProtected = true`, and `sslRequired = external` (or `all`) in production. | `awgment-app-account` (`UC-TENANT-01`, `UC-TENANT-02`, `UC-TENANT-04`) fails closed (`502`) if any realm setting drifts out of contract. |
 | **4** | **Admin-Locked Declarative User Profile** | Uses Keycloak 26 `org.keycloak.userprofile.UserProfileProvider` (`declarative-user-profile`). Locks `awgment_status`, `userId`, `awgment_sync_version`, and `locale` to `permissions.edit = ["admin"]`. Unmanaged attributes are disabled (`unmanagedAttributePolicy` omitted/`null` or `ADMIN_EDIT`) so end users cannot self-assert approval status, Snowflake IDs, or fencing versions via Account Console or User API. | Users edit `locale` through `PUT /accounts/v2/users/me`, which `RECONCILE_USER` syncs into Keycloak as admin. |
 | **5** | **Single-Tenant Enterprise IdP Federation & Disabled Auto-Email Linking** | Only allowlisted broker providers (`oidc`, `keycloak-oidc`, `microsoft`, `google`, `saml`) are permitted. Issuers/endpoints MUST be single-tenant (rejecting `/common`, `/organizations`, `/consumers`, and wildcard `hostedDomain`), set `validateSignature = true` (OIDC) and `syncMode = FORCE`, bind a custom `first-broker-login-no-email-link` flow excluding `idp-auto-link`, `idp-confirm-link`, `idp-detect-existing-broker-user`, and `idp-email-verification`, and configure `oidc-user-session-note-idp-mapper` (`syncMode = FORCE`) to populate `idp_tenant_id`. | Prevents cross-tenant Entra/Google login and email-takeover account linking; returning users must also pass `tp_trusted_idp` verification in `awgment-app-account`. |
 | **6** | **Scoped Client Topology & Strict Token Claims** | `awgment-account` is `bearerOnly = true`. Interactive login clients (`awgment-web`, `awgment-platform-cli`) define `oidc-audience-mapper` (`aud = awgment-account`), `oidc-usersessionmodel-note-mapper` (`identity_provider`, `idp_tenant_id`), `oidc-usermodel-attribute-mapper` (`awgment_status`, `userId`), and `oidc-group-membership-mapper` (`groups`). Confidential service-account clients (`awgment-service-client`) emit `client_id` + matching `azp` + `aud = awgment-account`. Production clients prohibit wildcard `redirectUris` (`*`) and `webOrigins` (`*`). `JwtAuthorizedPartyValidator` pins accepted `azp` values. | Unrelated clients with `fullScopeAllowed = true` cannot bypass `awgment-app-account` unless explicitly allowlisted in `awgment.security.trusted-human-clients` or `service-account-clients`. |
 | **7** | **Bounded Revocation, Synchronous Session Termination & Action Email Localization** | Tenant suspension (`UC-TENANT-04`) sets `realm.enabled = false` to halt all token issuance/refresh platform-wide. User disable/reject executes synchronous `enabled = false` + `awgment_status` update + `logout()` via `awgment-admin-sync`. Local password resets/invites use `execute-actions-email` localized via the user's synced `locale` over TLS SMTP (Mailpit in local dev). Native Keycloak TOTP/WebAuthn replaces retired custom SMS OTP. | Stateless sibling exposure after Keycloak revocation is bounded by `accessTokenLifespan <= 5 minutes` (or `0` with optional Gateway denylist). |
-| **8** | **Modernized CSP-Compliant `awgment` Themes** | Rebuilds `themes/awgment` (`login` and optional `email`) cleanly on Keycloak 26 (`parent = keycloak.v2` / PatternFly 5). Eliminates external CDN dependencies (Cloudinary, Google Fonts), vendored jQuery/Angular/Flash libraries, inline JS `onclick` handlers, OTP-authenticator buttons, retired modeler marketing copy, and all customer/demo themes (`mafkeycloak`, `emp360`, `playground`, `ticketing`). | Account Console v3 and Admin Console v2 use Keycloak 26 built-in themes without legacy PatternFly 3 / Angular overrides. |
+| **8** | **Modernized CSP-Compliant `awgment` Themes & Per-Tenant Branding** | Rebuilds `themes/awgment` (`login` and optional `email`) cleanly on Keycloak 26 (`parent = keycloak.v2` / PatternFly 5). Supports **Option A** config-driven per-tenant login branding via admin-managed realm attributes (`awgment.brand.*`) with strict hex-color validation (`^#[0-9A-Fa-f]{6}$`), HTTPS asset URLs restricted to an allowlisted origin (`AWGMENT_BRAND_ALLOWED_ORIGINS`, aligned with CSP `img-src`), FreeMarker auto-escaping (zero raw HTML/CSS/JS injection), and safe fallback to Awgment defaults. Eliminates external CDN dependencies (Cloudinary, Google Fonts), vendored jQuery/Angular/Flash libraries, inline JS `onclick` handlers, OTP-authenticator buttons, retired modeler marketing copy, and all customer/demo themes (`mafkeycloak`, `emp360`, `playground`, `ticketing`). | Account Console v3 and Admin Console v2 use Keycloak 26 built-in themes without legacy PatternFly 3 / Angular overrides; invalid or disallowed `awgment.brand.*` values are ignored and safely fall back to Awgment defaults. |
 | **9** | **Operational Security, Health Probes & Zero-Secret Artifacts** | Exposes `/health/live`, `/health/ready`, `/health/started`, and `/metrics` exclusively on management port `9000`. Enforces `KC_PROXY_HEADERS=xforwarded`, explicit `KC_HOSTNAME`, Kubernetes `Secret` references (never `ConfigMap` secrets), container `securityContext` (`runAsNonRoot`, read-only/minimal privileges), login/admin audit events, and zero hardcoded passwords or secrets in committed files. | Production realm exports/templates must use secret placeholders or post-import provisioning rather than static credentials. |
 
 ---
@@ -94,6 +94,24 @@
   * **Tier 2 (`<tenantId>` realm):** `awgment-account-all`, `awgment-account-create-or-update`, `awgment-account-read`, `awgment-account-delete`, `awgment-acl-create-or-update`, `awgment-acl-read`, `awgment-acl-evaluate-context`, `awgment-acl-evaluate-delegated`, `awgment-system-service`.
   * **Tier 3 (`<tenantId>` realm):** `awgment-user` plus allowlisted `awgment-app-client` business roles.
 
+### 3.5 Per-Tenant Login Branding Attributes (Option A)
+
+Config-driven per-tenant login page customization is driven strictly by admin-managed Keycloak realm attributes (`awgment.brand.*`) without rebuilding container images or maintaining per-customer theme forks:
+
+| Realm Attribute | Validation & Format Rule | CSS / Template Binding | Fallback Behavior |
+| :--- | :--- | :--- | :--- |
+| `awgment.brand.logoUrl` | Optional `https://` URL matching `AWGMENT_BRAND_ALLOWED_ORIGINS` (or local `${url.resourcesPath}` path); max 512 chars | Rendered in login header `<img>` (CSP `img-src` allows configured origin) | Default Awgment SVG logo |
+| `awgment.brand.faviconUrl` | Optional `https://` URL matching `AWGMENT_BRAND_ALLOWED_ORIGINS`; max 512 chars | `<link rel="icon">` | Default Awgment favicon |
+| `awgment.brand.backgroundUrl` | Optional `https://` URL matching `AWGMENT_BRAND_ALLOWED_ORIGINS`; max 512 chars | Login layout background image (`img-src` / CSS custom property) | Default local CSS background |
+| `awgment.brand.primaryColor` | Strict 6-digit hex `^#[0-9A-Fa-f]{6}$` | Bound to CSS custom property `--awgment-primary-color` | Default Awgment primary color |
+| `awgment.brand.accentColor` | Strict 6-digit hex `^#[0-9A-Fa-f]{6}$` | Bound to CSS custom property `--awgment-accent-color` | Default Awgment accent color |
+| `awgment.brand.title` | Plain text, max 80 chars, strictly FreeMarker HTML-escaped | Login welcome/card title | `realm.displayName` or `Awgment` |
+| `awgment.brand.subtitle` | Plain text, max 160 chars, strictly FreeMarker HTML-escaped | Login welcome/card subtitle | Empty / default subtitle |
+| `awgment.brand.footerText` | Plain text, max 160 chars, strictly FreeMarker HTML-escaped | Login page footer text | Default Awgment footer |
+| `awgment.brand.supportUrl` | Optional `https://` URL (rejecting `javascript:` / `data:` schemes); max 512 chars | Optional support link (`rel="noopener noreferrer"`) | Omitted |
+
+> **Keycloak 26 Resolver Note:** Because Keycloak 26's default `RealmBean` does not expose arbitrary realm attributes directly to FreeMarker, `UC-THM-04` resolves and validates `awgment.brand.*` via a minimal, zero-dependency Keycloak 26 Jakarta EE `LoginFormsProvider` extension that injects a sanitized, immutable `awgmentBrand` bean into login templates and aligns the CSP `img-src` header with `AWGMENT_BRAND_ALLOWED_ORIGINS`. Any invalid value is rejected and falls back cleanly to the default Awgment value.
+
 ---
 
 ## 4. High-Level Use Case Map
@@ -128,7 +146,7 @@ flowchart LR
     end
 
     subgraph Themes["Domain 6: CSP Themes and Legacy Purge"]
-        UC_THM["UC-THM-01..03: Login Theme, Email Theme and Legacy Purge"]
+        UC_THM["UC-THM-01..04: Login, Email, Per-Tenant Branding and Legacy Purge"]
     end
 
     DevOps --> UC_KCIMG
@@ -148,7 +166,7 @@ flowchart LR
 
 ---
 
-## 5. Detailed Use Cases (`22` Total)
+## 5. Detailed Use Cases (`23` Total)
 
 ---
 
@@ -300,7 +318,7 @@ flowchart LR
 
 ---
 
-### Domain 6: Modernized CSP-Compliant Themes & Legacy Decommissioning (`UC-THM` — 3 Use Cases)
+### Domain 6: Modernized CSP-Compliant Themes & Legacy Decommissioning (`UC-THM` — 4 Use Cases)
 
 #### `UC-THM-01`: Render Modernized CSP-Compliant `awgment` Login Theme
 * **Actor:** Tenant Human User
@@ -322,6 +340,15 @@ flowchart LR
   2. Removes non-core customer/demo themes (`mafkeycloak`, `emp360`, `playground`, `ticketing`) and broken v1 `account`/`admin`/`welcome` overrides.
   3. Updates `README.md` and `.gitignore` to document the Quarkus 26.0.5 build, environment variables, realm contract verification, and local Mailpit runbook.
 
+#### `UC-THM-04`: Per-Tenant Config-Driven Login Page Branding (`themes/awgment` + Realm Attributes)
+* **Actor:** Tenant / Platform Admin (configuring realm attributes) & Tenant Human User (viewing branded login page)
+* **Main Flow:**
+  1. Admin sets validated `awgment.brand.*` realm attributes on `<tenantId>` (see Section 3.5) without rebuilding or redeploying the `awgment-keycloak` container image.
+  2. During login-form rendering, the Keycloak 26 Jakarta EE `LoginFormsProvider` branding resolver reads only the allowlisted `awgment.brand.*` keys from the current realm.
+  3. Validates color attributes against `^#[0-9A-Fa-f]{6}$` and URLs against `https://` + the configured `AWGMENT_BRAND_ALLOWED_ORIGINS` allowlist (rejecting `javascript:`, `data:`, non-HTTPS, and unapproved external hosts), and emits CSP-aligned `img-src` headers.
+  4. Injects an immutable sanitized `awgmentBrand` bean into `themes/awgment/login` (`keycloak.v2`), rendering text strictly HTML-escaped (zero raw HTML/CSS/JS) and binding colors via CSS custom properties (`--awgment-primary-color`, `--awgment-accent-color`).
+  5. When any `awgment.brand.*` attribute is absent or fails validation, falls back gracefully to default Awgment branding without breaking authentication.
+
 ---
 
 ## 6. Decommissioned Legacy Assets Inventory (`legacy-v1-baseline`)
@@ -334,12 +361,12 @@ flowchart LR
 | `standalone/deployments/providers/apple-social-identity-provider-1.0.2.jar` | WildFly/Angular v1 provider SPI; `apple` not in allowlisted enterprise providers | Removed (if ever needed later, must use a Jakarta EE / KC 26 provider + verifier approval) |
 | `imports/techsophy-platform.json` | Single legacy realm with `camunda-identity-service`, wildcard `redirectUris`/`webOrigins` (`*`), `idp-confirm-link`, disabled brute-force/events, no Declarative User Profile | Sanitized `platform` and `<tenantId>` realm templates matching `KeycloakRealmContractVerifier` |
 | `docker.env` | WildFly env vars (`JBOSS_HOME`, `DB_VENDOR`, `KEYCLOAK_IMPORT`) + hardcoded passwords | `.env.example` / `KC_*` template with zero committed secrets |
-| `themes/{mafkeycloak,emp360,playground,ticketing}` | 77 MB of customer/demo themes + Angular/Flash `node_modules` | Removed from core OSS repository |
-| `themes/awgment/{account,admin,welcome}` & `login/resources/js/{custom.js,jquery.js}` | Broken PatternFly 3 / Angular v1 overrides, Cloudinary external JS, jQuery 3.5.1, hardcoded `/auth` URLs | Built-in KC 26 Account v3 / Admin v2; clean `themes/awgment/login` (`keycloak.v2`) & `email` |
+| `themes/{mafkeycloak,emp360,playground,ticketing}` | 77 MB of customer/demo themes + Angular/Flash `node_modules` | Removed from core OSS repository; per-tenant branding served safely via `UC-THM-04` (`awgment.brand.*` realm attributes inside `themes/awgment`) |
+| `themes/awgment/{account,admin,welcome}` & `login/resources/js/{custom.js,jquery.js}` | Broken PatternFly 3 / Angular v1 overrides, Cloudinary external JS, jQuery 3.5.1, hardcoded `/auth` URLs | Built-in KC 26 Account v3 / Admin v2; clean `themes/awgment/login` (`keycloak.v2`) + `UC-THM-04` realm-attribute branding & `email` |
 
 ---
 
-## 7. Complete Use Case Traceability Matrix (`22` Use Cases)
+## 7. Complete Use Case Traceability Matrix (`23` Use Cases)
 
 | Domain | Count | Use Case IDs | Primary Artifacts / Interfaces |
 | :--- | :---: | :--- | :--- |
@@ -348,8 +375,8 @@ flowchart LR
 | **3. Enterprise IdPs & MFA** | 4 | `UC-FED-01` .. `UC-FED-04` | `identityProviders`, `first-broker-login-no-email-link`, session-note mappers, `VERIFY_EMAIL`/TOTP |
 | **4. Scoped Tokens & Service Auth** | 4 | `UC-TOK-01` .. `UC-TOK-04` | `awgment-web`, `awgment-service-client`, `awgment-admin-sync`, `ServiceAccountPrincipalDetector` |
 | **5. Profile Lock, Revocation & Emails** | 3 | `UC-LIFE-01` .. `UC-LIFE-03` | `declarative-user-profile`, `logout()` + `enabled=false`, `execute-actions-email` + `locale` |
-| **6. CSP Themes & Legacy Purge** | 3 | `UC-THM-01` .. `UC-THM-03` | `themes/awgment/{login,email}`, legacy artifact removal, `README.md` |
-| **Total** | **22** | | |
+| **6. CSP Themes & Legacy Purge** | 4 | `UC-THM-01` .. `UC-THM-04` | `themes/awgment/{login,email}`, `awgment.brand.*` resolver, legacy artifact removal, `README.md` |
+| **Total** | **23** | | |
 
 ---
 
@@ -364,4 +391,4 @@ Every Phase 7 implementation MUST pass automated integration/container verificat
 5. **Token Scoping & `azp`/`client_id` Anti-Spoofing:** Human user with `preferred_username="service-account-awgment-service-client"` lacks `client_id` and fails `ServiceAccountPrincipalDetector`; tokens from an unapproved client (even if `audience resolve` is enabled) fail `JwtAuthorizedPartyValidator`.
 6. **Synchronous Revocation & Platform-Wide Realm Suspension:** Disabling a user stamps `enabled=false`, `awgment_status=DISABLED`, and revokes refresh sessions (`logout()`) so subsequent refresh-token grants fail immediately; suspending a tenant (`realm.enabled=false`) halts all token issuance and refresh grants across that tenant realm.
 7. **Localized `execute-actions-email` Delivery via Mailpit:** Triggering `UC-KC-06`/`UC-KC-07` for users with `locale` set to `en`, `fr`, and `ja` delivers localized action emails to Mailpit containing zero plaintext passwords and working action links.
-8. **Theme CSP & Zero-Secret / Zero-Wildcard Hygiene:** `themes/awgment` login pages return zero third-party network requests (no Cloudinary, Google Fonts, or external CDNs), zero inline `onclick` JS errors under strict CSP, and repository checks confirm zero wildcard `redirectUris`/`webOrigins` (`*`) or hardcoded credentials in committed production manifests/templates.
+8. **Theme CSP, Per-Tenant Branding Safety & Zero-Secret / Zero-Wildcard Hygiene:** `themes/awgment` login pages return zero unapproved third-party network requests (no Cloudinary, Google Fonts, or external CDNs), zero inline `onclick` JS errors under strict CSP, and repository checks confirm zero wildcard `redirectUris`/`webOrigins` (`*`) or hardcoded credentials in committed production manifests/templates. Under `UC-THM-04`, two tenant realms render distinct logos/colors/copy from `awgment.brand.*` without image rebuild, an unconfigured tenant falls back to default Awgment branding, and malicious attribute values (`javascript:alert(1)`, non-allowlisted `https://evil.example/x.png`, CSS breakout `#000;background:url(...)`, `<script>` in `title`) are rejected/escaped and fall back safely under strict CSP.
