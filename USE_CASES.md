@@ -234,12 +234,15 @@ flowchart LR
 
 ### Domain 3: Enterprise IdP Federation, Safe Broker Login & Local MFA (`UC-FED` — 4 Use Cases)
 
-#### `UC-FED-01`: Configure Single-Tenant Enterprise IdP
+#### `UC-FED-01`: Configure Single-Tenant Enterprise IdP (Single or Multi-Entra-ID per Realm)
 * **Actor:** Tenant Approver / Platform Operator
 * **Main Flow:**
-  1. Registers an IdP using an allowlisted provider (`oidc`, `keycloak-oidc`, `microsoft`, `google`, `saml`).
-  2. Pins a single-tenant issuer/tenant/domain (specific Entra `tid`, specific Google `hostedDomain`, never `/common`, `/organizations`, `/consumers`, or `*`), enforces `validateSignature=true` and `syncMode=FORCE`.
-  3. Binds `firstBrokerLoginFlowAlias = "first-broker-login-no-email-link"`.
+  1. Registers one or more IdPs using allowlisted providers (`oidc`, `keycloak-oidc`, `microsoft`, `google`, `saml`).
+  2. Pins each IdP to a single-tenant issuer/tenant/domain (e.g., for **multiple Microsoft Entra ID tenants** within one Awgment tenant realm, configure separate `oidc` IdPs such as `entra-corp-a` with `https://login.microsoftonline.com/<ENTRA_TID_A>/v2.0` and `entra-corp-b` with `https://login.microsoftonline.com/<ENTRA_TID_B>/v2.0`, or specific Google `hostedDomain` — **never** combine multiple Entra tenants into `/common`, `/organizations`, `/consumers`, or `*`).
+  3. Enforces `validateSignature=true` (OIDC), `useJwksUrl=true`, `syncMode=FORCE`, and binds `firstBrokerLoginFlowAlias = "first-broker-login-no-email-link"`.
+  4. For multi-Entra-ID realms, maps each IdP's `tid` claim via `oidc-user-session-note-idp-mapper` (`syncMode=FORCE`) into session note `tid` (sharing `awgment-web`'s `tid -> idp_tenant_id` protocol mapper), registers each `(idp_alias, external_tenant_id)` independently in `tp_trusted_idp` and `(domain_name, idp_alias)` in `tp_domain_allowlist`, and configures Enterprise Application assignment (`Assignment required = Yes`) so Entra B2B guests or cross-IdP email collisions fail closed rather than auto-approving or linking.
+  5. Supports multi-IdP login routing via IdP buttons on `themes/awgment/login`, direct `kc_idp_hint=<idp_alias>` authorization-request hints, or optional email-domain Home Realm Discovery (HRD) without enabling Keycloak's `organization` feature.
+  6. **Isolation Boundary:** Multi-Entra-ID brokering in one realm applies solely to subsidiaries/domains sharing one Awgment tenant schema (`tenant_<id>`); separate customer tenants MUST still use separate Keycloak realms.
 
 #### `UC-FED-02`: Execute Safe First Broker Login Without Automatic Email Linking
 * **Actor:** Federated `EXTERNAL_IDP` User
