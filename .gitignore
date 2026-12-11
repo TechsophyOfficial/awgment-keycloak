@@ -1,0 +1,19 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Legacy WildFly/Keycloak SPI artifacts must not return
+*.jar
+*.ear
+*.war
+
+# Tooling
+node_modules/
+.idea/
+.vscode/
+*.log
