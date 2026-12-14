@@ -24,7 +24,7 @@ class T(unittest.TestCase):
         self.bad(lambda r: mut_profile(r, lambda c: [a["permissions"].update(edit=["admin", "user"]) for a in c["attributes"] if a["name"] == "awgment_status"]))
     def test_unmanaged_attrs(self): self.bad(lambda r: mut_profile(r, lambda c: c.update(unmanagedAttributePolicy="ENABLED")))
     def test_missing_idp_tenant_mapper(self):
-        self.bad(lambda r: client(r, "awgment-web")["protocolMappers"].__delitem__(slice(2, 3)))
+        self.bad(lambda r: client(r, "awgment-web").update(protocolMappers=[m for m in client(r, "awgment-web")["protocolMappers"] if not m["name"].startswith("idp_tenant_id")]))
     def test_missing_aud(self): self.bad(lambda r: client(r, "awgment-web")["protocolMappers"].pop(0))
     def test_wildcard_redirect(self): self.bad(lambda r: client(r, "awgment-web").update(redirectUris=["*"]))
     def test_wildcard_origin(self): self.bad(lambda r: client(r, "awgment-web").update(webOrigins=["*"]))
@@ -39,4 +39,40 @@ class T(unittest.TestCase):
     def test_service_client_standard_flow(self): self.bad(lambda r: client(r, "awgment-service-client").update(standardFlowEnabled=True))
     def test_full_scope(self): self.bad(lambda r: client(r, 'awgment-service-client').update(fullScopeAllowed=True))
     def test_service_scope_mapping(self): self.bad(lambda r: r['clientScopeMappings']['awgment-account'].pop())
+    # --- identity providers / broker flow
+    def with_idps(self, *specs):
+        import render_idp
+        r = self.tenant()
+        for kind, alias, val in specs:
+            f = render_idp.render(kind, alias, val); r["identityProviders"] += f["identityProviders"]; r["identityProviderMappers"] += f["identityProviderMappers"]
+        return r
+    def idp(self, r, alias): return next(i for i in r["identityProviders"] if i["alias"] == alias)
+    A, B = "11111111-aaaa-bbbb-cccc-111111111111", "22222222-aaaa-bbbb-cccc-222222222222"
+    def test_multi_entra_positive(self): self.assertEqual(verify(self.with_idps(("entra", "entra-corp-a", self.A), ("entra", "entra-corp-b", self.B), ("google", "google-ws", "corp.example.com")), "tenant"), [])
+    def test_idp_common_issuer(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["config"]["issuer"] = "https://login.microsoftonline.com/common/v2.0"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_organizations_endpoint(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["config"]["jwksUrl"] = "https://login.microsoftonline.com/organizations/discovery/v2.0/keys"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_google_wildcard(self):
+        r = self.with_idps(("google", "goo", "corp.example.com")); self.idp(r, "goo")["config"]["hostedDomain"] = "*"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_no_signature_validation(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["config"]["validateSignature"] = "false"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_sync_import(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["config"]["syncMode"] = "IMPORT"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_wrong_flow(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["firstBrokerLoginFlowAlias"] = "first broker login"; self.assertTrue(verify(r, "tenant"))
+    def test_idp_missing_mapper(self):
+        r = self.with_idps(("entra", "ent", self.A)); r["identityProviderMappers"] = []; self.assertTrue(verify(r, "tenant"))
+    def test_idp_not_allowlisted(self):
+        r = self.with_idps(("entra", "ent", self.A)); self.idp(r, "ent")["providerId"] = "github"; self.assertTrue(verify(r, "tenant"))
+    def test_flow_with_auto_link(self):
+        def f(r): next(x for x in r["authenticationFlows"] if x["alias"] == "first-broker-login-no-email-link")["authenticationExecutions"].append({"authenticator": "idp-auto-link", "requirement": "REQUIRED"})
+        self.bad(f)
+    def test_flow_missing(self): self.bad(lambda r: r.update(authenticationFlows=[x for x in r["authenticationFlows"] if x["alias"] != "first-broker-login-no-email-link"]))
+    def test_missing_basic_scope(self): self.bad(lambda r: client(r, "awgment-web")["defaultClientScopes"].remove("basic"))
+    def test_render_idp_rejects_common(self):
+        import render_idp
+        for bad in ("common", "organizations", "consumers", "*"):
+            with self.assertRaises(SystemExit): render_idp.render("entra", "ent", bad)
+        with self.assertRaises(SystemExit): render_idp.render("google", "goo", "*")
 if __name__ == "__main__": unittest.main()

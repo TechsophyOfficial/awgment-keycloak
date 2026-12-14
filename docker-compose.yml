@@ -46,7 +46,11 @@ services:
       AWGMENT_ADMIN_SYNC_SECRET: ${AWGMENT_ADMIN_SYNC_SECRET:?set in .env}
       MOCK_ENTRA_CLIENT_SECRET: ${MOCK_ENTRA_CLIENT_SECRET:?set in .env}
       MOCK_ENTRA_USER_PASSWORD: ${MOCK_ENTRA_USER_PASSWORD:?set in .env}
+      # Dev base URL: browser-facing URL, also used as the token issuer so brokering to mock-entra* validates.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}
+      KC_DEV_BASE_URL: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}
       MOCK_ENTRA_BROKER_REDIRECT_URI: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}/realms/acme/broker/mock-entra/endpoint
+      MOCK_ENTRA_B_BROKER_REDIRECT_URI: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}/realms/acme/broker/mock-entra-b/endpoint
       KC_SMTP_HOST: mailpit
       KC_SMTP_PORT: "1025"
     ports:

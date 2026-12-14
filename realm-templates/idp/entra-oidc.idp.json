@@ -1,0 +1,45 @@
+{
+  "identityProviders": [
+    {
+      "alias": "__IDP_ALIAS__",
+      "displayName": "__DISPLAY_NAME__",
+      "providerId": "oidc",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "hideOnLogin": false,
+      "firstBrokerLoginFlowAlias": "first-broker-login-no-email-link",
+      "config": {
+        "issuer": "https://login.microsoftonline.com/__ENTRA_TID__/v2.0",
+        "authorizationUrl": "https://login.microsoftonline.com/__ENTRA_TID__/oauth2/v2.0/authorize",
+        "tokenUrl": "https://login.microsoftonline.com/__ENTRA_TID__/oauth2/v2.0/token",
+        "jwksUrl": "https://login.microsoftonline.com/__ENTRA_TID__/discovery/v2.0/keys",
+        "clientId": "${__ENV_PREFIX___CLIENT_ID}",
+        "clientSecret": "${__ENV_PREFIX___CLIENT_SECRET}",
+        "clientAuthMethod": "client_secret_post",
+        "validateSignature": "true",
+        "useJwksUrl": "true",
+        "syncMode": "FORCE",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "defaultScope": "openid profile email",
+        "disableUserInfo": "true"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "__IDP_ALIAS__-tenant-session-note",
+      "identityProviderAlias": "__IDP_ALIAS__",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claims": "[{\"key\": \"tid\", \"value\": \"__ENTRA_TID__\"}]",
+        "are.claim.values.regex": "false"
+      }
+    }
+  ]
+}

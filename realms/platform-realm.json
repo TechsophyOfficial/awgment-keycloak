@@ -92,6 +92,7 @@
         "pkce.code.challenge.method": "S256"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "roles",
         "profile",
@@ -133,5 +134,13 @@
         }
       }
     ]
-  }
+  },
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "webAuthnPolicyRpEntityName": "Awgment",
+  "webAuthnPolicyPasswordlessRpEntityName": "Awgment",
+  "webAuthnPolicyUserVerificationRequirement": "preferred"
 }

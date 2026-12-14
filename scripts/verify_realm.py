@@ -7,6 +7,50 @@ Exit 0 = compliant, 1 = violations (printed), 2 = usage error.
 """
 import json, sys
 
+FLOW = "first-broker-login-no-email-link"
+ALLOWED_IDPS = {"oidc", "keycloak-oidc", "microsoft", "google", "saml"}
+FORBIDDEN_AUTHENTICATORS = {"idp-auto-link", "idp-confirm-link", "idp-detect-existing-broker-user", "idp-email-verification"}
+MULTI_TENANT_MARKERS = ("/common", "/organizations", "/consumers")
+
+def verify_idps(r, v):
+    def need(c, m):
+        if not c: v.append(m)
+    idps = r.get("identityProviders", []) or []
+    flows = {f["alias"]: f for f in r.get("authenticationFlows", []) or []}
+    if idps or r.get("authenticationFlows") is not None:
+        f = flows.get(FLOW)
+        need(f is not None, f"authentication flow {FLOW} missing")
+        if f:
+            auths = [e.get("authenticator") for e in f.get("authenticationExecutions", [])]
+            need(auths == ["idp-create-user-if-unique"], f"{FLOW} must execute only idp-create-user-if-unique, found {auths}")
+            need(not (set(auths) & FORBIDDEN_AUTHENTICATORS), f"{FLOW} contains forbidden authenticators {set(auths) & FORBIDDEN_AUTHENTICATORS}")
+        need(r.get("firstBrokerLoginFlow") == FLOW, f"realm firstBrokerLoginFlow must be {FLOW}")
+    mappers = r.get("identityProviderMappers", []) or []
+    for i in idps:
+        a, cfg = i.get("alias", "?"), i.get("config", {})
+        need(i.get("providerId") in ALLOWED_IDPS, f"IdP {a}: provider {i.get('providerId')} not allowlisted")
+        need(i.get("firstBrokerLoginFlowAlias") == FLOW, f"IdP {a}: firstBrokerLoginFlowAlias must be {FLOW}")
+        need(i.get("linkOnly") is not True, f"IdP {a}: linkOnly not allowed")
+        for k in ("issuer", "authorizationUrl", "tokenUrl", "jwksUrl", "tenantId"):
+            val = str(cfg.get(k, ""))
+            need(not any(m in val for m in MULTI_TENANT_MARKERS) and val not in ("common", "organizations", "consumers"), f"IdP {a}: multi-tenant endpoint in {k} ({val})")
+        if i.get("providerId") in ("oidc", "keycloak-oidc", "microsoft", "google"):
+            need(cfg.get("syncMode") == "FORCE", f"IdP {a}: syncMode must be FORCE")
+            need(cfg.get("useJwksUrl") == "true", f"IdP {a}: useJwksUrl must be true")
+        if i.get("providerId") in ("oidc", "keycloak-oidc"):
+            need(cfg.get("validateSignature") == "true", f"IdP {a}: validateSignature must be true")
+            need(bool(cfg.get("issuer")), f"IdP {a}: issuer must be pinned")
+        if i.get("providerId") == "saml":
+            need(cfg.get("validateSignature") == "true", f"IdP {a}: SAML validateSignature must be true")
+        if i.get("providerId") == "google":
+            hd = str(cfg.get("hostedDomain", "")).strip()
+            need(hd not in ("", "*") and "*" not in hd, f"IdP {a}: google hostedDomain must be a concrete domain")
+        if i.get("providerId") in ("oidc", "keycloak-oidc", "microsoft", "google"):
+            ms = [m for m in mappers if m.get("identityProviderAlias") == a and m.get("identityProviderMapper") == "oidc-user-session-note-idp-mapper"]
+            need(bool(ms), f"IdP {a}: oidc-user-session-note-idp-mapper missing")
+            for m in ms:
+                need(m.get("config", {}).get("syncMode") == "FORCE" and bool(m.get("config", {}).get("claims")), f"IdP {a}: session-note mapper needs syncMode FORCE and claims")
+
 def verify(r, kind):
     v = []
     def need(c, m):
@@ -75,6 +119,12 @@ def verify(r, kind):
                 need(not (granted & forbidden), f"awgment-admin-sync holds forbidden roles {granted & forbidden}")
                 need(not u.get("clientRoles", {}).get("awgment-account"), "awgment-admin-sync must hold no awgment-* roles")
         need(r.get("loginTheme") == "awgment" and r.get("emailTheme") == "awgment", "loginTheme/emailTheme must be awgment")
+
+    # Identity providers & broker flow (tenant realms)
+    if kind == "tenant": verify_idps(r, v)
+    for c in clients.values():
+        if c["clientId"].startswith("awgment-") and not c.get("bearerOnly"):
+            need("basic" in c.get("defaultClientScopes", []), f"{c['clientId']}: 'basic' scope required (emits sub)")
 
     # Declarative user profile
     comps = r.get("components", {}).get("org.keycloak.userprofile.UserProfileProvider", [])
