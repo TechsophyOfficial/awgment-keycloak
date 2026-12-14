@@ -51,6 +51,9 @@ services:
       KC_DEV_BASE_URL: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}
       MOCK_ENTRA_BROKER_REDIRECT_URI: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}/realms/acme/broker/mock-entra/endpoint
       MOCK_ENTRA_B_BROKER_REDIRECT_URI: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}/realms/acme/broker/mock-entra-b/endpoint
+      # Where awgment-web may redirect after login (dev default: local SPA on :3000)
+      AWGMENT_WEB_REDIRECT_URI: ${AWGMENT_WEB_REDIRECT_URI:-http://localhost:3000/*}
+      AWGMENT_WEB_ORIGIN: ${AWGMENT_WEB_ORIGIN:-http://localhost:3000}
       KC_SMTP_HOST: mailpit
       KC_SMTP_PORT: "1025"
     ports:

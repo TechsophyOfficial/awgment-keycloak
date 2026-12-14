@@ -8,7 +8,7 @@ cross-IdP and local-account email collisions (no silent linking), required actio
 """
 import base64, hashlib, http.cookiejar, json, os, re, secrets, sys, urllib.error, urllib.parse, urllib.request
 BASE = os.environ.get("KC_BASE", "http://localhost:8080").rstrip("/")
-REDIRECT = "http://localhost:3000/cb"
+REDIRECT = os.environ.get("AWGMENT_WEB_REDIRECT_URI", "http://localhost:3000/*").rstrip("*") + "cb"   # must match the realm's registered pattern
 RESULTS = []
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
