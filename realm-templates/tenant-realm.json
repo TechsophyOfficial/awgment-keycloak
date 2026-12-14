@@ -1,0 +1,395 @@
+{
+  "realm": "__TENANT_ID__",
+  "displayName": "__TENANT_ID__",
+  "enabled": true,
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "rememberMe": false,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "maxDeltaTimeSeconds": 43200,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "fr",
+    "ja"
+  ],
+  "defaultLocale": "en",
+  "loginTheme": "awgment",
+  "emailTheme": "awgment",
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "smtpServer": {
+    "host": "${KC_SMTP_HOST:mailpit}",
+    "port": "${KC_SMTP_PORT:1025}",
+    "from": "${KC_SMTP_FROM:no-reply@awgment.local}",
+    "fromDisplayName": "Awgment",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "roles": {
+    "client": {
+      "awgment-account": [
+        {
+          "name": "awgment-account-admin",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-account-all",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-account-create-or-update",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-account-read",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-account-delete",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-acl-create-or-update",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-acl-read",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-acl-evaluate-context",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-acl-evaluate-delegated",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-system-service",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "awgment-user",
+          "description": "Awgment functional role",
+          "composite": false,
+          "clientRole": true
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "awgment-account",
+      "name": "awgment-account",
+      "description": "Resource server and authoritative container for awgment-* client roles",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "awgment-app-client",
+      "name": "awgment-app-client",
+      "description": "Allowlisted business-application role container (non-composite roles only)",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "awgment-web",
+      "name": "awgment-web",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "${AWGMENT_WEB_REDIRECT_URI:http://localhost:3000/*}"
+      ],
+      "webOrigins": [
+        "${AWGMENT_WEB_ORIGIN:http://localhost:3000}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "awgment-account-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "awgment-account",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "identity_provider",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "identity_provider",
+            "claim.name": "identity_provider",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "idp_tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "tid",
+            "claim.name": "idp_tenant_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "awgment_status",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "awgment_status",
+            "claim.name": "awgment_status",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "userId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "userId",
+            "claim.name": "userId",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "awgment-service-client",
+      "name": "awgment-service-client",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${AWGMENT_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "service_account",
+        "roles"
+      ],
+      "protocolMappers": [
+        {
+          "name": "awgment-account-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "awgment-account",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "awgment-admin-sync",
+      "name": "awgment-admin-sync",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${AWGMENT_ADMIN_SYNC_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "service_account",
+        "roles"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "awgment-account": [
+      {
+        "client": "awgment-web",
+        "roles": [
+          "awgment-account-admin",
+          "awgment-account-all",
+          "awgment-account-create-or-update",
+          "awgment-account-read",
+          "awgment-account-delete",
+          "awgment-acl-create-or-update",
+          "awgment-acl-read",
+          "awgment-acl-evaluate-context",
+          "awgment-acl-evaluate-delegated",
+          "awgment-system-service",
+          "awgment-user"
+        ]
+      },
+      {
+        "client": "awgment-service-client",
+        "roles": [
+          "awgment-system-service",
+          "awgment-acl-evaluate-context",
+          "awgment-acl-evaluate-delegated",
+          "awgment-account-read"
+        ]
+      }
+    ],
+    "realm-management": [
+      {
+        "client": "awgment-admin-sync",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-groups",
+          "manage-realm",
+          "view-realm",
+          "view-clients",
+          "manage-clients",
+          "view-identity-providers"
+        ]
+      }
+    ]
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\n  \"attributes\": [\n    {\n      \"name\": \"username\",\n      \"displayName\": \"${username}\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 100,\n          \"min\": 3\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"email\",\n      \"displayName\": \"${email}\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 255\n        },\n        \"email\": {}\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"firstName\",\n      \"displayName\": \"${firstName}\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 100\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"lastName\",\n      \"displayName\": \"${lastName}\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 100\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"locale\",\n      \"displayName\": \"locale\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 20\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"awgment_status\",\n      \"displayName\": \"awgment_status\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 32\n        },\n        \"options\": {\n          \"options\": [\n            \"PENDING_APPROVAL\",\n            \"ACTIVE\",\n            \"REJECTED\",\n            \"DISABLED\"\n          ]\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"userId\",\n      \"displayName\": \"userId\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 32\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"awgment_sync_version\",\n      \"displayName\": \"awgment_sync_version\",\n      \"validations\": {\n        \"length\": {\n          \"max\": 20\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      },\n      \"multivalued\": false\n    }\n  ]\n}"
+          ]
+        }
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "service-account-awgment-service-client",
+      "enabled": true,
+      "serviceAccountClientId": "awgment-service-client",
+      "clientRoles": {
+        "awgment-account": [
+          "awgment-system-service",
+          "awgment-acl-evaluate-context",
+          "awgment-acl-evaluate-delegated",
+          "awgment-account-read"
+        ]
+      }
+    },
+    {
+      "username": "service-account-awgment-admin-sync",
+      "enabled": true,
+      "serviceAccountClientId": "awgment-admin-sync",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-groups",
+          "manage-realm",
+          "view-realm",
+          "view-clients",
+          "manage-clients",
+          "view-identity-providers"
+        ]
+      }
+    }
+  ]
+}

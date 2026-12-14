@@ -9,3 +9,5 @@ realms
 k8s
 docker-compose.yml
 dev-ts-keycloak.yaml
+realm-templates
+scripts
