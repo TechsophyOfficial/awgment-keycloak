@@ -1,0 +1,63 @@
+{
+  "realm": "mock-entra-b",
+  "displayName": "Mock Entra ID B (LOCAL DEV ONLY)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clients": [
+    {
+      "clientId": "awgment-broker",
+      "name": "awgment-broker",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${MOCK_ENTRA_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${MOCK_ENTRA_B_BROKER_REDIRECT_URI:http://localhost:8080/realms/acme/broker/mock-entra-b/endpoint}"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "web-origins",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "tid",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "tid",
+            "claim.value": "${MOCK_ENTRA_B_TID:22222222-2222-2222-2222-222222222222}",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@mock-entra.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alice",
+      "lastName": "Entra",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MOCK_ENTRA_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

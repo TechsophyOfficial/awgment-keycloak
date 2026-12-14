@@ -1,0 +1,39 @@
+{
+  "identityProviders": [
+    {
+      "alias": "__IDP_ALIAS__",
+      "displayName": "__DISPLAY_NAME__",
+      "providerId": "google",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "hideOnLogin": false,
+      "firstBrokerLoginFlowAlias": "first-broker-login-no-email-link",
+      "config": {
+        "clientId": "${__ENV_PREFIX___CLIENT_ID}",
+        "clientSecret": "${__ENV_PREFIX___CLIENT_SECRET}",
+        "hostedDomain": "__HOSTED_DOMAIN__",
+        "syncMode": "FORCE",
+        "useJwksUrl": "true",
+        "defaultScope": "openid profile email",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "__IDP_ALIAS__-tenant-session-note",
+      "identityProviderAlias": "__IDP_ALIAS__",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claims": "[{\"key\": \"hd\", \"value\": \"__HOSTED_DOMAIN__\"}]",
+        "are.claim.values.regex": "false"
+      }
+    }
+  ]
+}

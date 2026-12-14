@@ -1,0 +1,45 @@
+{
+  "identityProviders": [
+    {
+      "alias": "__IDP_ALIAS__",
+      "displayName": "__DISPLAY_NAME__",
+      "providerId": "oidc",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "hideOnLogin": false,
+      "firstBrokerLoginFlowAlias": "first-broker-login-no-email-link",
+      "config": {
+        "issuer": "${KC_DEV_BASE_URL:http://localhost:8080}/realms/__MOCK_REALM__",
+        "authorizationUrl": "${KC_DEV_BASE_URL:http://localhost:8080}/realms/__MOCK_REALM__/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:8080/realms/__MOCK_REALM__/protocol/openid-connect/token",
+        "jwksUrl": "http://localhost:8080/realms/__MOCK_REALM__/protocol/openid-connect/certs",
+        "clientId": "awgment-broker",
+        "clientSecret": "${MOCK_ENTRA_CLIENT_SECRET}",
+        "clientAuthMethod": "client_secret_post",
+        "validateSignature": "true",
+        "useJwksUrl": "true",
+        "syncMode": "FORCE",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "defaultScope": "openid profile email",
+        "disableUserInfo": "true"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "__IDP_ALIAS__-tenant-session-note",
+      "identityProviderAlias": "__IDP_ALIAS__",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claims": "[{\"key\": \"tid\", \"value\": \"__TID__\"}]",
+        "are.claim.values.regex": "false"
+      }
+    }
+  ]
+}
