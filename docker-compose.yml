@@ -54,6 +54,8 @@ services:
       # Where awgment-web may redirect after login (dev default: local SPA on :3000)
       AWGMENT_WEB_REDIRECT_URI: ${AWGMENT_WEB_REDIRECT_URI:-http://localhost:3000/*}
       AWGMENT_WEB_ORIGIN: ${AWGMENT_WEB_ORIGIN:-http://localhost:3000}
+      KC_SPI_LOGIN_FORMS__PROVIDER: awgment
+      AWGMENT_BRAND_ALLOWED_ORIGINS: ${AWGMENT_BRAND_ALLOWED_ORIGINS:-}
       KC_SMTP_HOST: mailpit
       KC_SMTP_PORT: "1025"
     ports:
@@ -62,6 +64,8 @@ services:
     volumes:
       # Live-editable theme for development
       - ./themes/awgment:/opt/keycloak/themes/awgment:ro
+      # Branding resolver (UC-THM-04); build with scripts/build-providers.sh
+      - ./providers/branding/target/awgment-keycloak-branding.jar:/opt/keycloak/providers/awgment-keycloak-branding.jar:ro
       # Dev realms rendered by scripts/render-realms.sh (platform, acme, mock-entra)
       - ./realms:/opt/keycloak/data/import:ro
     healthcheck:

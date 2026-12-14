@@ -21,3 +21,4 @@ node_modules/
 *.log
 __pycache__/
 *.pyc
+providers/*/target/

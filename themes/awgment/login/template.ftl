@@ -21,6 +21,8 @@
     </@field.group>
 </#macro>
 
+<#-- UC-THM-04: awgmentBrand is a validated, immutable bean supplied by the awgment LoginFormsProvider; every field may be absent. -->
+<#macro brandAsset v><#if v?starts_with("https://")>${v}<#else>${url.resourcesPath}/${v}</#if></#macro>
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <!DOCTYPE html>
 <html class="${properties.kcHtmlClass!}"<#if realm.internationalizationEnabled> lang="${locale.currentLanguageTag}" dir="${(locale.rtl)?then('rtl','ltr')}"</#if>>
@@ -35,8 +37,9 @@
             <meta name="${meta?split('==')[0]}" content="${meta?split('==')[1]}"/>
         </#list>
     </#if>
-    <title>${msg("loginTitle",(realm.displayName!''))}</title>
-    <link rel="icon" href="${url.resourcesPath}/img/favicon.ico" />
+    <#assign brand = awgmentBrand!{}>
+    <title><#if brand.title??>${brand.title}<#else>${msg("loginTitle",(realm.displayName!''))}</#if></title>
+    <link rel="icon" href="<#if brand.favicon??><@brandAsset brand.favicon/><#else>${url.resourcesPath}/img/favicon.ico</#if>" />
     <#if properties.stylesCommon?has_content>
         <#list properties.stylesCommon?split(' ') as style>
             <link href="${url.resourcesCommonPath}/${style}" rel="stylesheet" />
@@ -46,6 +49,16 @@
         <#list properties.styles?split(' ') as style>
             <link href="${url.resourcesPath}/${style}" rel="stylesheet" />
         </#list>
+    </#if>
+    <#if brand.primaryColor?? || brand.accentColor?? || brand.logo?? || brand.background??>
+    <style>
+      :root {
+        <#if brand.primaryColor??>--awgment-primary-color: ${brand.primaryColor};</#if>
+        <#if brand.accentColor??>--awgment-accent-color: ${brand.accentColor};</#if>
+        <#if brand.logo??>--awgment-logo-url: url("<@brandAsset brand.logo/>");</#if>
+        <#if brand.background??>--awgment-bg-url: url("<@brandAsset brand.background/>");</#if>
+      }
+    </style>
     </#if>
     <script type="importmap">
         {
@@ -82,7 +95,8 @@
   <div class="${properties.kcLoginContainer!}">
     <header id="kc-header" class="pf-v5-c-login__header">
       <div id="kc-header-wrapper"
-              class="pf-v5-c-brand">${kcSanitize(msg("loginTitleHtml",(realm.displayNameHtml!'')))?no_esc}</div>
+              class="pf-v5-c-brand"><#if brand.title??>${brand.title}<#else>${kcSanitize(msg("loginTitleHtml",(realm.displayNameHtml!'')))?no_esc}</#if></div>
+      <#if brand.subtitle??><p id="kc-brand-subtitle" class="awgment-subtitle">${brand.subtitle}</p></#if>
     </header>
     <main class="${properties.kcLoginMain!}">
       <div class="${properties.kcLoginMainHeader!}">
@@ -177,7 +191,7 @@
         <#if auth?has_content && auth.showTryAnotherWayLink()>
           <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post" novalidate="novalidate">
               <input type="hidden" name="tryAnotherWay" value="on"/>
-              <a id="try-another-way" href="javascript:document.forms['kc-select-try-another-way-form'].submit()"
+              <a id="try-another-way" href="#" data-awgment-submit-form-id="kc-select-try-another-way-form"
                   class="${properties.kcButtonSecondaryClass} ${properties.kcButtonBlockClass} ${properties.kcMarginTopClass}">
                     ${kcSanitize(msg("doTryAnotherWay"))?no_esc}
               </a>
@@ -197,6 +211,12 @@
       </div>
     </main>
 
+    <#if brand.footerText?? || brand.supportUrl??>
+    <footer id="kc-brand-footer" class="awgment-footer">
+      <#if brand.footerText??><span>${brand.footerText}</span></#if>
+      <#if brand.supportUrl??><a href="${brand.supportUrl}" target="_blank" rel="noopener noreferrer">${msg("awgmentSupportLink")}</a></#if>
+    </footer>
+    </#if>
     <@loginFooter.content/>
   </div>
 </div>
