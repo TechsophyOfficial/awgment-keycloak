@@ -41,13 +41,21 @@ services:
       KC_FEATURES_DISABLED: organization
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
+      # Substituted into realm import files (${VAR} placeholders); see realm-templates/
+      AWGMENT_SERVICE_CLIENT_SECRET: ${AWGMENT_SERVICE_CLIENT_SECRET:?set in .env}
+      AWGMENT_ADMIN_SYNC_SECRET: ${AWGMENT_ADMIN_SYNC_SECRET:?set in .env}
+      MOCK_ENTRA_CLIENT_SECRET: ${MOCK_ENTRA_CLIENT_SECRET:?set in .env}
+      MOCK_ENTRA_USER_PASSWORD: ${MOCK_ENTRA_USER_PASSWORD:?set in .env}
+      MOCK_ENTRA_BROKER_REDIRECT_URI: http://localhost:${KEYCLOAK_HTTP_PORT:-8080}/realms/acme/broker/mock-entra/endpoint
+      KC_SMTP_HOST: mailpit
+      KC_SMTP_PORT: "1025"
     ports:
       - "${KEYCLOAK_HTTP_PORT:-8080}:8080"
       - "${KEYCLOAK_MGMT_PORT:-9000}:9000"
     volumes:
       # Live-editable theme for development
       - ./themes/awgment:/opt/keycloak/themes/awgment:ro
-      # Dev realm templates (platform, acme, mock-entra) are added in the realm-templates PR
+      # Dev realms rendered by scripts/render-realms.sh (platform, acme, mock-entra)
       - ./realms:/opt/keycloak/data/import:ro
     healthcheck:
       # The Keycloak image has no curl; use bash /dev/tcp against the management port.
