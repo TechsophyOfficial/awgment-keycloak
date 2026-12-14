@@ -32,3 +32,8 @@
 .pf-v5-c-button.pf-m-primary:hover,
 .pf-v5-c-button.pf-m-primary:focus { background-color: var(--awgment-accent-color); }
 .pf-v5-c-form-control:focus-within { --pf-v5-c-form-control--after--BorderBottomColor: var(--awgment-primary-color); }
+
+/* UC-THM-04 per-tenant copy (text is HTML-escaped server-side). */
+.awgment-subtitle { text-align: center; margin: .5rem 0 0; color: var(--awgment-primary-color); opacity: .85; }
+.awgment-footer { text-align: center; margin-top: 1rem; font-size: .85rem; color: #4d4d4d; }
+.awgment-footer a { margin-left: .75rem; }

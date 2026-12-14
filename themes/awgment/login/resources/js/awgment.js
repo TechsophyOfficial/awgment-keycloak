@@ -5,9 +5,15 @@
   var CALLS = { printRecoveryCodes: 1, downloadRecoveryCodes: 1, copyRecoveryCodes: 1 };
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest ? e.target.closest("[data-awgment-href],[data-awgment-submit-form],[data-awgment-otp-id],[data-awgment-call]") : null;
+    var t = e.target.closest ? e.target.closest("[data-awgment-href],[data-awgment-submit-form],[data-awgment-submit-form-id],[data-awgment-otp-id],[data-awgment-call]") : null;
     if (!t) return;
     if (t.hasAttribute("data-awgment-href")) { window.location.href = t.getAttribute("data-awgment-href"); return; }
+    if (t.hasAttribute("data-awgment-submit-form-id")) {
+      e.preventDefault();
+      var f2 = document.getElementById(t.getAttribute("data-awgment-submit-form-id"));
+      if (f2) f2.submit();
+      return;
+    }
     if (t.hasAttribute("data-awgment-submit-form")) {
       var form = document.forms[parseInt(t.getAttribute("data-awgment-submit-form"), 10)];
       if (form) form.submit();

@@ -13,6 +13,7 @@ for d, _, files in os.walk(root):
         s = open(p, errors="replace").read()
         rel = os.path.relpath(p, root)
         if n.endswith((".ftl", ".html")) and re.search(r"\son[a-z]+\s*=", s, re.I): bad.append(f"{rel}: inline event handler")
+        if n.endswith((".ftl", ".html")) and re.search(r"""href\s*=\s*["']\s*javascript:""", s, re.I): bad.append(f"{rel}: javascript: URL")
         for u in re.findall(r"https?://([A-Za-z0-9.-]+)", s):
             if u not in ALLOWED_HOSTS: bad.append(f"{rel}: external host {u}")
         for w in BANNED:
