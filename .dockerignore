@@ -1,0 +1,11 @@
+.git
+.github
+.circleci
+.env
+.env.*
+!.env.example
+*.md
+realms
+k8s
+docker-compose.yml
+dev-ts-keycloak.yaml
