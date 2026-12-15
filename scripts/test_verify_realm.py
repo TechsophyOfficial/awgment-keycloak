@@ -70,6 +70,24 @@ class T(unittest.TestCase):
         self.bad(f)
     def test_flow_missing(self): self.bad(lambda r: r.update(authenticationFlows=[x for x in r["authenticationFlows"] if x["alias"] != "first-broker-login-no-email-link"]))
     def test_missing_basic_scope(self): self.bad(lambda r: client(r, "awgment-web")["defaultClientScopes"].remove("basic"))
+    # --- live (partial-export of a running realm) mode ---
+    def live_export(self):
+        r = self.tenant()
+        r["roles"]["client"]["realm-management"] = [{"name": "realm-admin", "composite": True}]
+        r["roles"]["realm"] = [{"name": "offline_access"}, {"name": "uma_authorization"}, {"name": "default-roles-acme"}]
+        return r
+    def test_live_ignores_keycloak_builtin_roles(self):
+        r = self.live_export(); r["realm"] = "acme"
+        self.assertTrue(verify(r, "tenant"))                         # strict static mode flags them
+        self.assertEqual(verify(r, "tenant", live=True), [])         # live mode ignores built-ins
+    def test_live_still_flags_custom_realm_role_and_composite_awgment_role(self):
+        r = self.live_export(); r["realm"] = "acme"; r["roles"]["realm"].append({"name": "sneaky"})
+        self.assertTrue(any("custom realm roles" in x for x in verify(r, "tenant", live=True)))
+        r = self.live_export(); r["realm"] = "acme"; r["roles"]["client"]["awgment-account"][0]["composite"] = True
+        self.assertTrue(any("must not be composite" in x for x in verify(r, "tenant", live=True)))
+    def test_live_detects_drift(self):
+        r = self.live_export(); r["realm"] = "acme"; r["bruteForceProtected"] = False
+        self.assertTrue(any("bruteForce" in x for x in verify(r, "tenant", live=True)))
     def test_render_idp_rejects_common(self):
         import render_idp
         for bad in ("common", "organizations", "consumers", "*"):

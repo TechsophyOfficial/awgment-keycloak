@@ -2,7 +2,7 @@
 """Static Section-3 contract check for realm JSON files (stand-in for the
 awgment-app-account KeycloakRealmContractVerifier; Keycloak-side config only).
 
-Usage: verify_realm.py <realm.json> [--kind platform|tenant]
+Usage: verify_realm.py <realm.json> [--kind platform|tenant] [--live]
 Exit 0 = compliant, 1 = violations (printed), 2 = usage error.
 """
 import json, sys
@@ -51,7 +51,10 @@ def verify_idps(r, v):
             for m in ms:
                 need(m.get("config", {}).get("syncMode") == "FORCE" and bool(m.get("config", {}).get("claims")), f"IdP {a}: session-note mapper needs syncMode FORCE and claims")
 
-def verify(r, kind):
+def verify(r, kind, live=False):
+    """live=True: `r` is a partial-export of a RUNNING realm. Keycloak's built-in clients/roles (realm-management, account,
+    default-roles-*, offline_access, ...) are ignored, and the service_account scope (added dynamically by Keycloak, not
+    persisted) is not required; the token tests cover it."""
     v = []
     def need(c, m):
         if not c: v.append(m)
@@ -67,16 +70,20 @@ def verify(r, kind):
     need(r.get("eventsEnabled") is True and r.get("adminEventsEnabled") is True, "login and admin events must be enabled")
     if r.get("registrationAllowed"): need(r.get("verifyEmail") is True, "verifyEmail required when registration allowed")
     need(not r.get("groups"), "no default groups allowed")
-    need("defaultRole" not in r or not r["defaultRole"].get("composites"), "default role must not carry composites")
+    need(live or "defaultRole" not in r or not r["defaultRole"].get("composites"), "default role must not carry composites")
 
     clients = {c["clientId"]: c for c in r.get("clients", [])}
     roles = {x["name"] for x in r.get("roles", {}).get("client", {}).get("awgment-account", [])}
     has_pa = "awgment-platform-admin" in roles
     if kind == "platform": need(has_pa, "platform realm must define awgment-platform-admin")
     else: need(not has_pa, "tenant realm must NOT define awgment-platform-admin")
-    for role_list in r.get("roles", {}).get("client", {}).values():
+    for cid, role_list in r.get("roles", {}).get("client", {}).items():
+        if live and not cid.startswith("awgment-"): continue
         for ro in role_list: need(not ro.get("composite"), f"role {ro['name']} must not be composite")
-    need(not r.get("roles", {}).get("realm"), "no custom realm roles allowed")
+    BUILTIN_REALM_ROLES = {"offline_access", "uma_authorization"}
+    custom_realm = [x["name"] for x in r.get("roles", {}).get("realm", []) or []
+                    if not (live and (x["name"] in BUILTIN_REALM_ROLES or x["name"] == f"default-roles-{name}"))]
+    need(not custom_realm, "no custom realm roles allowed")
 
     acct = clients.get("awgment-account")
     need(acct is not None and acct.get("bearerOnly") is True, "awgment-account must exist and be bearerOnly")
@@ -108,7 +115,7 @@ def verify(r, kind):
             need(svc.get("serviceAccountsEnabled") is True and svc.get("publicClient") is False, "service client must be confidential with service accounts")
             need(svc.get("standardFlowEnabled") is False and svc.get("directAccessGrantsEnabled") is False, "service client: interactive flows must be disabled")
             need("oidc-audience-mapper:awgment-account" in mappers("awgment-service-client"), "service client lacks aud mapper")
-            need("service_account" in svc.get("defaultClientScopes", []), "service client must include service_account scope (client_id claim)")
+            need(live or "service_account" in svc.get("defaultClientScopes", []), "service client must include service_account scope (client_id claim)")
             need(any(m["client"] == "awgment-service-client" for m in r.get("clientScopeMappings", {}).get("awgment-account", [])), "service client lacks scope mapping to awgment-account roles")
         sync = clients.get("awgment-admin-sync")
         need(sync is not None and sync.get("serviceAccountsEnabled") is True, "awgment-admin-sync must be a service-account client")
@@ -144,7 +151,7 @@ if __name__ == "__main__":
     if "--kind" in args: kind = args[args.index("--kind") + 1]
     r = json.load(open(path))
     kind = kind or ("platform" if r.get("realm") == "platform" else "tenant")
-    viol = verify(r, kind)
+    viol = verify(r, kind, live="--live" in args)
     for m in viol: print(f"VIOLATION [{r.get('realm')}]: {m}")
     print(f"{path}: {'FAIL' if viol else 'OK'} ({kind})")
     sys.exit(1 if viol else 0)

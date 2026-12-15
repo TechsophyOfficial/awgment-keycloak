@@ -1,0 +1,25 @@
+# NON-SECRET runtime configuration only. Credentials live in the `keycloak-secrets` Secret (see secret.example.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-config
+  namespace: awgment-keycloak
+data:
+  KC_DB: postgres
+  KC_DB_URL_HOST: postgres.awgment-keycloak.svc.cluster.local
+  KC_DB_URL_PORT: "5432"
+  KC_DB_URL_DATABASE: keycloak
+  # TLS terminates at the ingress; Keycloak trusts X-Forwarded-* from it.
+  KC_PROXY_HEADERS: xforwarded
+  KC_HTTP_ENABLED: "true"
+  # Explicit public URL. CHANGE for each environment.
+  KC_HOSTNAME: https://keycloak.example.com
+  KC_HOSTNAME_STRICT: "true"
+  # Management interface (health + metrics) on its own port, never exposed by the Service/Ingress.
+  KC_HTTP_MANAGEMENT_PORT: "9000"
+  KC_HEALTH_ENABLED: "true"
+  KC_METRICS_ENABLED: "true"
+  # Login/admin audit events.
+  KC_LOG_LEVEL: INFO
+  # UC-THM-04: https origins tenant branding assets may load from (space separated). Empty = theme-local assets only.
+  AWGMENT_BRAND_ALLOWED_ORIGINS: ""
