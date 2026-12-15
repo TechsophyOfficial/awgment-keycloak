@@ -1,0 +1,12 @@
+# Only the HTTP port is routed. The management port (9000: /health, /metrics) is intentionally NOT exposed here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: awgment-keycloak
+  labels: {app.kubernetes.io/name: keycloak}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: keycloak}
+  ports:
+    - {name: http, port: 8080, targetPort: http, protocol: TCP}
