@@ -41,12 +41,13 @@ def adm(tok, method, path, obj=None):
     s, hd, b = req(opener(), f"{BASE}/admin/realms/{path}", json.dumps(obj).encode() if obj is not None else None, h, method)
     return s, (json.loads(b) if b.strip().startswith(("{", "[")) else b)
 
-def broker_login(alias, user, password, extra=None, realm="acme"):
+def broker_login(alias, user, password, extra=None, realm="acme", client_id="awgment-web", redirect=None):
     """Browser-style login. Returns (code|None, error|None, verifier)."""
-    op = opener(); verifier = secrets.token_urlsafe(48)
+    op = opener(); verifier = secrets.token_urlsafe(48); redirect = redirect or REDIRECT
     chall = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    q = {"client_id": "awgment-web", "response_type": "code", "scope": "openid", "redirect_uri": REDIRECT, "state": "s",
-         "code_challenge": chall, "code_challenge_method": "S256", "kc_idp_hint": alias}
+    q = {"client_id": client_id, "response_type": "code", "scope": "openid", "redirect_uri": redirect, "state": "s",
+         "code_challenge": chall, "code_challenge_method": "S256"}
+    if alias: q["kc_idp_hint"] = alias
     q.update(extra or {})
     url = f"{BASE}/realms/{realm}/protocol/openid-connect/auth?" + urllib.parse.urlencode(q)
     posted_creds = set()
@@ -54,7 +55,7 @@ def broker_login(alias, user, password, extra=None, realm="acme"):
         s, h, body = req(op, url)
         if s in (301, 302, 303, 307):
             url = urllib.parse.urljoin(url, h.get("Location") or h.get("location"))
-            if url.startswith(REDIRECT):
+            if url.startswith(redirect):
                 p = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
                 return (p.get("code", [None])[0], p.get("error", [None])[0], verifier)
             continue
@@ -64,16 +65,16 @@ def broker_login(alias, user, password, extra=None, realm="acme"):
             s, h, body = req(op, action, {"username": user, "password": password, "credentialId": ""})
             if s in (301, 302, 303, 307):
                 url = urllib.parse.urljoin(action, h.get("Location") or h.get("location"))
-                if url.startswith(REDIRECT):
+                if url.startswith(redirect):
                     p = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
                     return (p.get("code", [None])[0], p.get("error", [None])[0], verifier)
                 continue
         return (None, "page:" + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:160], verifier)
     return (None, "too-many-redirects", verifier)
 
-def exchange(code, verifier, realm="acme"):
+def exchange(code, verifier, realm="acme", client_id="awgment-web", redirect=None):
     s, _, b = req(opener(), f"{BASE}/realms/{realm}/protocol/openid-connect/token",
-        {"grant_type": "authorization_code", "client_id": "awgment-web", "code": code, "redirect_uri": REDIRECT, "code_verifier": verifier})
+        {"grant_type": "authorization_code", "client_id": client_id, "code": code, "redirect_uri": redirect or REDIRECT, "code_verifier": verifier})
     return s, json.loads(b)
 
 def main():
