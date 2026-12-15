@@ -1,5 +1,6 @@
-# Minimal CircleCI pipeline. The primary CI is .github/workflows/ci.yml; this runs the same dependency-free static gates
-# so the CircleCI status check stays green and meaningful. (Image build/smoke needs Docker and runs in GitHub Actions.)
+# CircleCI is no longer the primary CI: see .github/workflows/ci.yml. This file only exists so CircleCI finds a valid config.
+# The job runs on the `dev` branch only (same trigger as the old publish job), so it does not run on PRs. CircleCI's own
+# checkout step currently fails for this project (deploy key / GitHub access); fix or disable the CircleCI project before relying on it.
 version: 2.1
 jobs:
   static:
@@ -17,4 +18,7 @@ jobs:
 workflows:
   static:
     jobs:
-      - static
+      - static:
+          filters:
+            branches:
+              only: /^dev$/

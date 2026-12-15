@@ -42,7 +42,7 @@ jobs:
       - name: Build image (runs the provider unit tests in the Maven stage)
         run: docker build -t awgment-keycloak:ci .
       - name: Vulnerability scan (report)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: awgment-keycloak:ci
           format: table
@@ -53,7 +53,7 @@ jobs:
       # (see docs/SECURITY_SCAN.md). Set repository variable TRIVY_BLOCK_CRITICAL=true once the base version is decided.
       - name: Vulnerability scan (gate on fixable CRITICAL)
         if: ${{ vars.TRIVY_BLOCK_CRITICAL == 'true' }}
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: awgment-keycloak:ci
           format: table
