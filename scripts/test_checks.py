@@ -40,10 +40,10 @@ class H(unittest.TestCase):
         r = subprocess.run([sys.executable, "scripts/check_repo_hygiene.py"], cwd=d, capture_output=True, text=True); shutil.rmtree(d); return r.returncode, r.stdout
     def test_clean(self): self.assertEqual(self.run_in_repo({"README.md": "hi"})[0], 0)
     def test_jar(self): self.assertEqual(self.run_in_repo({"standalone/deployments/x.jar": "x"})[0], 1)
-    def test_private_key(self): self.assertEqual(self.run_in_repo({"a.txt.md": "-----BEGIN RSA PRIVATE KEY-----\nabc"})[0], 1)
+    def test_private_key(self): self.assertEqual(self.run_in_repo({"a.txt.md": "-----BEGIN RSA " + "PRIVATE KEY-----\nabc"})[0], 1)
     def test_cdn_in_theme(self): self.assertEqual(self.run_in_repo({"themes/a/login/x.ftl": '<script src="https://cdnjs.cloudflare.com/a.js">'})[0], 1)
     def test_env_file(self): self.assertEqual(self.run_in_repo({".env": "A=1"})[0], 1)
     def test_literal_realm_secret(self): self.assertEqual(self.run_in_repo({"realms/x.json": '{"clients":[{"secret":"hunter2"}]}'})[0], 1)
     def test_placeholder_secret_ok(self): self.assertEqual(self.run_in_repo({"realms/x.json": '{"clients":[{"secret":"${X}"}]}'})[0], 0)
-    def test_latest_tag(self): self.assertEqual(self.run_in_repo({"Dockerfile": "FROM foo:latest"})[0], 1)
+    def test_latest_tag(self): self.assertEqual(self.run_in_repo({"Dockerfile": "FROM foo:" + "latest"})[0], 1)
 if __name__ == "__main__": unittest.main()

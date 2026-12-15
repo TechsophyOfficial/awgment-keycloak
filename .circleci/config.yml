@@ -1,0 +1,20 @@
+# Minimal CircleCI pipeline. The primary CI is .github/workflows/ci.yml; this runs the same dependency-free static gates
+# so the CircleCI status check stays green and meaningful. (Image build/smoke needs Docker and runs in GitHub Actions.)
+version: 2.1
+jobs:
+  static:
+    docker:
+      - image: cimg/python:3.11
+    steps:
+      - checkout
+      - run: pip install pyyaml
+      - run: python3 scripts/check_repo_hygiene.py
+      - run: python3 scripts/check_theme_hygiene.py
+      - run: python3 scripts/check_k8s.py
+      - run: python3 -W ignore scripts/test_verify_realm.py
+      - run: python3 -W ignore scripts/test_checks.py
+      - run: python3 scripts/verify_realm.py realm-templates/platform-realm.json --kind platform
+workflows:
+  static:
+    jobs:
+      - static
