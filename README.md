@@ -66,7 +66,7 @@ scripts/ci_smoke.sh <image>                 # full run: the built image, hardene
 | 1 | Non-root container, probe isolation, no legacy artifacts | `acceptance.py` image checks + `check_repo_hygiene.py` |
 | 2 | Realm contract, positive and fail-closed | `test_verify_realm.py`, live `verify_realm.py --live` in `it_realm_lifecycle.py` |
 | 3 | User profile tamper resistance | `it_users.py` |
-| 4 | Single-tenant IdP, no email auto-linking | `it_federation.py` |
+| 4 | Single-tenant IdP, no email auto-linking, native TOTP MFA | `it_federation.py`, `it_mfa.py` |
 | 5 | Token scoping, `azp` / `client_id` anti-spoofing | `it_users.py` |
 | 6 | Synchronous revocation, realm suspension | `it_users.py`, `it_realm_lifecycle.py` |
 | 7 | Localized action emails (en/fr/ja) | `it_themes.py` (Mailpit) |

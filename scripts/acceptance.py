@@ -44,7 +44,7 @@ SCENARIOS = [
     (1, "Immutable non-root container and probe isolation", ["IMAGE", "check_repo_hygiene.py"]),
     (2, "Realm contract verifier (positive and fail-closed negative)", ["test_verify_realm.py", "it_realm_lifecycle.py"]),
     (3, "Declarative user profile tamper resistance", ["it_users.py"]),
-    (4, "Single-tenant IdP and anti-account-takeover broker flow", ["it_federation.py"]),
+    (4, "Single-tenant IdP and anti-account-takeover broker flow", ["it_federation.py", "it_mfa.py"]),
     (5, "Token scoping and azp/client_id anti-spoofing", ["it_users.py", "it_realm_lifecycle.py"]),
     (6, "Synchronous revocation and realm suspension", ["it_users.py", "it_realm_lifecycle.py"]),
     (7, "Localized execute-actions-email via Mailpit", ["it_themes.py"]),
