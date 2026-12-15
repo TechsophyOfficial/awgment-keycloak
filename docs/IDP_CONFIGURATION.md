@@ -43,12 +43,20 @@ Application to *Assignment required = Yes* so B2B guests cannot sign in. Registe
 - Email-domain Home Realm Discovery is **not implemented** here; it needs a custom authenticator or an app-side
   router that sets `kc_idp_hint`.
 
-## Decision to confirm: `trustEmail`
+## Decision: keep `trustEmail=true`
 
-The templates set `trustEmail=true`. Without it, every new SSO user would be pushed through `VERIFY_EMAIL`
-(realm `verifyEmail=true`) before getting a token. Account linking is disabled, so a trusted email cannot take
-over an existing account; however an Entra/Google email is still only as trustworthy as the tenant that issues it,
-so `awgment-app-account` must keep gating on `awgment_status` and `tp_trusted_idp`, never on email alone.
+Decided: the IdP templates keep `trustEmail=true`. These IdPs are single-tenant enterprise directories (Entra pinned to one
+`tid`, Google pinned to one `hostedDomain`), so a new SSO user's email comes from the organisation the tenant already approved.
+Without it every new SSO user would be pushed through `VERIFY_EMAIL` (realm `verifyEmail=true`) before getting a token, which
+adds a pointless step and fails for IdPs that cannot receive the mail. It does not open account takeover: automatic account
+linking is disabled (`first-broker-login-no-email-link`), so a trusted email can never attach an SSO login to an existing user.
+Residual risk: an email is only as trustworthy as the tenant that issues it, so `awgment-app-account` must keep gating on
+`awgment_status` and `tp_trusted_idp`, never on email alone.
+
+## Apple sign-in
+
+Not supported by design. The old Apple provider jar was removed and no template defines an `apple` provider; the contract
+verifier only allows `oidc`, `keycloak-oidc`, `microsoft`, `google` and `saml`.
 
 ## Local MFA
 

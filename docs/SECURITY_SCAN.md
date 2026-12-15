@@ -14,6 +14,7 @@ CI runs Trivy on the built image (CRITICAL/HIGH, fixable only) and prints the re
 | `org.freemarker:freemarker` 2.3.32 | 2.3.35 | Bundled with Keycloak. |
 | `java-21-openjdk-headless`, `ca-certificates` (OS packages) | newer UBI packages | Rebuilding on a refreshed base image picks these up. |
 
-**Decision needed:** `USE_CASES.md` pins Keycloak 26.0.5. Most of these are only fixable by moving the pin to a patched 26.x
-release (re-run `scripts/ci_smoke.sh` after changing it; the realm contract and live suites should be unaffected). Until
-then the scan is report-only. Do not expose this image to the internet at 26.0.5.
+**Decision (CTO):** the Keycloak version stays pinned at 26.0.5, so these findings are accepted for now. Consequences:
+the scan stays report-only (leave `TRIVY_BLOCK_CRITICAL` unset), the image is for internal use only and must not be exposed to the
+internet, and this baseline should be re-run whenever the pin is reviewed. If the pin ever moves, re-run `scripts/ci_smoke.sh`
+(the realm contract and live suites should be unaffected) and then turn the blocking gate on.
