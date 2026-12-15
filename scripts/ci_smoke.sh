@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # UC-KCIMG-04: ephemeral PostgreSQL 16 + Keycloak (the built image, run with the SAME hardening as k8s/deployment.yaml:
 # non-root, read-only root fs, all capabilities dropped, no-new-privileges) importing the sanitized dev realms.
-# Verifies /health/{started,ready,live} on :9000, the live realm contract, and the live integration suites.
+# Verifies /health/{started,ready,live} on :9000, then runs the Phase 7 release gate (scripts/acceptance.py: 8 scenarios).
 # Usage: scripts/ci_smoke.sh <image>      (needs docker + python3; nothing is published)
 set -euo pipefail
 IMAGE="${1:?usage: ci_smoke.sh <image>}"
@@ -43,9 +43,6 @@ done
 [ "$(curl -s "http://localhost:$MGMT/metrics" | grep -c '^jvm_')" -gt 0 ] && ok "/metrics served on :9000"
 [ "$(docker exec "$N-kc" id -u)" = 1000 ] && ok "runs as uid 1000"
 
-export KC_BASE="$BASE" MAILPIT_BASE="http://localhost:$MAIL"
-python3 "$ROOT/scripts/it_realm_lifecycle.py"
-python3 "$ROOT/scripts/it_federation.py"
-python3 "$ROOT/scripts/it_themes.py"
-python3 "$ROOT/scripts/it_branding.py"
+export KC_BASE="$BASE" KC_MGMT_BASE="http://localhost:$MGMT" MAILPIT_BASE="http://localhost:$MAIL" ACCEPT_CONTAINER="$N-kc"
+python3 "$ROOT/scripts/acceptance.py"
 echo "SMOKE OK"
