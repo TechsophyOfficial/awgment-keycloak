@@ -11,6 +11,8 @@ rnd() { head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24; }
 PG_PW="$(rnd)"; export KC_BOOTSTRAP_ADMIN_PASSWORD="$(rnd)"
 export AWGMENT_SERVICE_CLIENT_SECRET="$(rnd)" AWGMENT_ADMIN_SYNC_SECRET="$(rnd)" MOCK_ENTRA_CLIENT_SECRET="$(rnd)" MOCK_ENTRA_USER_PASSWORD="$(rnd)"
 export AWGMENT_BRAND_ALLOWED_ORIGINS="https://cdn.brand.test"
+# Pin the redirect/origin so a developer's exported .env cannot change what the tests assume.
+export AWGMENT_WEB_REDIRECT_URI="http://localhost:3000/*" AWGMENT_WEB_ORIGIN="http://localhost:3000"
 BASE="http://localhost:$HTTP"
 cleanup() { rc=$?; [ $rc -ne 0 ] && docker logs "$N-kc" 2>&1 | tail -40 || true
             docker rm -f "$N-kc" "$N-pg" "$N-mail" >/dev/null 2>&1 || true; docker network rm "$N" >/dev/null 2>&1 || true; exit $rc; }
@@ -30,7 +32,7 @@ docker run -d --name "$N-kc" --network "$N" -p "$HTTP:8080" -p "$MGMT:9000" \
   -e KC_HTTP_ENABLED=true -e KC_HOSTNAME_STRICT=false -e KC_PROXY_HEADERS=xforwarded -e KC_HOSTNAME="$BASE" \
   -e KC_DEV_BASE_URL="$BASE" -e MOCK_ENTRA_BROKER_REDIRECT_URI="$BASE/realms/acme/broker/mock-entra/endpoint" \
   -e MOCK_ENTRA_B_BROKER_REDIRECT_URI="$BASE/realms/acme/broker/mock-entra-b/endpoint" \
-  -e AWGMENT_SERVICE_CLIENT_SECRET -e AWGMENT_ADMIN_SYNC_SECRET -e MOCK_ENTRA_CLIENT_SECRET -e MOCK_ENTRA_USER_PASSWORD -e AWGMENT_BRAND_ALLOWED_ORIGINS \
+  -e AWGMENT_WEB_REDIRECT_URI -e AWGMENT_WEB_ORIGIN -e AWGMENT_SERVICE_CLIENT_SECRET -e AWGMENT_ADMIN_SYNC_SECRET -e MOCK_ENTRA_CLIENT_SECRET -e MOCK_ENTRA_USER_PASSWORD -e AWGMENT_BRAND_ALLOWED_ORIGINS \
   -e KC_SMTP_HOST="$N-mail" -e KC_SMTP_PORT=1025 \
   "$IMAGE" start --optimized --import-realm >/dev/null
 
