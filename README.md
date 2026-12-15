@@ -6,8 +6,8 @@ single-tenant enterprise IdP federation, an admin-locked user profile, and CSP-s
 The contract this repo implements is [USE_CASES.md](USE_CASES.md) (23 use cases, 6 domains). The previous WildFly / Keycloak 11
 implementation is archived at tag `legacy-v1-baseline`; nothing from it is carried over (no EAR/SPI jars, no embedded keys, no v1 realm import).
 
-> **Security notice:** Keycloak 26.0.5 has known fixable CRITICAL vulnerabilities (see [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md)).
-> Do not expose this image publicly until the pinned version is moved to a patched 26.x release.
+> **Security notice:** the pinned Keycloak 26.0.5 has known fixable CRITICAL vulnerabilities (see [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md)). The version is pinned by decision; keep the image internal-only.
+> Do not expose this image to the internet.
 
 ## Repository layout
 
