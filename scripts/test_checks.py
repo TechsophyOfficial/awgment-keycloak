@@ -20,7 +20,7 @@ class K(unittest.TestCase):
     def test_probe_on_http_port(self): self.fails("deployment.yaml", "path: /health/ready, port: management", "path: /health/ready, port: http", "readinessProbe")
     def test_priv_esc(self): self.fails("deployment.yaml", "allowPrivilegeEscalation: false", "allowPrivilegeEscalation: true", "allowPrivilegeEscalation")
     def test_caps(self): self.fails("deployment.yaml", 'drop: ["ALL"]', 'drop: ["NET_RAW"]', "capabilities")
-    def test_latest(self): self.fails("deployment.yaml", "26.0.5-CHANGE_ME", "latest", "pinned")
+    def test_latest(self): self.fails("deployment.yaml", "26.8.3-CHANGE_ME", "latest", "pinned")
     def test_no_limits(self): self.fails("deployment.yaml", "limits: {cpu:", "xlimits: {cpu:", "requests AND limits")
     def test_secret_in_configmap(self): self.fails("configmap.yaml", "  KC_DB: postgres", '  KC_DB: postgres\n  KC_DB_PASSWORD: hunter2', "looks like a secret")
     def test_proxy_headers(self): self.fails("configmap.yaml", "KC_PROXY_HEADERS: xforwarded", "KC_PROXY_HEADERS: none", "KC_PROXY_HEADERS")

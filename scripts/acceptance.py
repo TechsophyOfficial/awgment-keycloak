@@ -45,7 +45,7 @@ SCENARIOS = [
     (2, "Realm contract verifier (positive and fail-closed negative)", ["test_verify_realm.py", "it_realm_lifecycle.py"]),
     (3, "Declarative user profile tamper resistance", ["it_users.py"]),
     (4, "Single-tenant IdP and anti-account-takeover broker flow", ["it_federation.py", "it_mfa.py"]),
-    (5, "Token scoping and azp/client_id anti-spoofing", ["it_users.py", "it_realm_lifecycle.py"]),
+    (5, "Token scoping and azp/client_id anti-spoofing", ["it_users.py", "it_realm_lifecycle.py", "it_token_exchange.py"]),
     (6, "Synchronous revocation and realm suspension", ["it_users.py", "it_realm_lifecycle.py"]),
     (7, "Localized execute-actions-email via Mailpit", ["it_themes.py"]),
     (8, "Theme CSP, per-tenant branding safety, zero-secret/zero-wildcard hygiene", ["it_themes.py", "it_branding.py", "check_theme_hygiene.py", "check_repo_hygiene.py",

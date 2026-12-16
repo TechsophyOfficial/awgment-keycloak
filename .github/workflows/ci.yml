@@ -49,8 +49,8 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "0"
-      # Blocking gate. Off by default because the pinned Keycloak 26.0.5 base currently has fixable CRITICAL findings
-      # (see docs/SECURITY_SCAN.md). Set repository variable TRIVY_BLOCK_CRITICAL=true once the base version is decided.
+      # Blocking gate: fails the build on any fixable CRITICAL finding. The 26.8.3 image has none (docs/SECURITY_SCAN.md),
+      # so enable it by setting the repository variable TRIVY_BLOCK_CRITICAL=true.
       - name: Vulnerability scan (gate on fixable CRITICAL)
         if: ${{ vars.TRIVY_BLOCK_CRITICAL == 'true' }}
         uses: aquasecurity/trivy-action@v0.36.0

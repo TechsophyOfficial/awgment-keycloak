@@ -1,19 +1,18 @@
 # awgment-keycloak
 
-Keycloak identity provider for the Awgment platform: **Keycloak 26.0.5 (Quarkus)**, PostgreSQL 16, multi-tenant realms,
+Keycloak identity provider for the Awgment platform: **Keycloak 26.8.3 (Quarkus)**, PostgreSQL 16, multi-tenant realms,
 single-tenant enterprise IdP federation, an admin-locked user profile, and CSP-safe `awgment` themes with per-tenant branding.
 
 The contract this repo implements is [USE_CASES.md](USE_CASES.md) (23 use cases, 6 domains). The previous WildFly / Keycloak 11
 implementation is archived at tag `legacy-v1-baseline`; nothing from it is carried over (no EAR/SPI jars, no embedded keys, no v1 realm import).
 
-> **Security notice:** the pinned Keycloak 26.0.5 has known fixable CRITICAL vulnerabilities (see [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md)). The version is pinned by decision; keep the image internal-only.
-> Do not expose this image to the internet.
+> **Security:** the image is built on Keycloak 26.8.3, the latest patch of the only supported minor release ([docs/KEYCLOAK_VERSION.md](docs/KEYCLOAK_VERSION.md)). Trivy reports no fixable CRITICAL or HIGH findings ([docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md)).
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `Dockerfile` | Multi-stage build on `quay.io/keycloak/keycloak:26.0.5`: builds + tests the branding provider (Maven), runs `kc.sh build`, ships a non-root (UID 1000) `start --optimized` image. |
+| `Dockerfile` | Multi-stage build on `quay.io/keycloak/keycloak:26.8.3`: builds + tests the branding provider (Maven), runs `kc.sh build`, ships a non-root (UID 1000) `start --optimized` image. |
 | `docker-compose.yml`, `.env.example` | Local dev stack: Keycloak (`start-dev`), PostgreSQL 16, Mailpit. |
 | `realm-templates/` | Source of truth for realms: `platform`, `tenant` (`__TENANT_ID__`), `mock-entra` (dev only) and `idp/` fragments. Placeholders only, no secrets. |
 | `realms/` | Rendered dev realms imported by compose (`scripts/render-realms.sh`). |
@@ -82,7 +81,8 @@ scripts/ci_smoke.sh <image>                 # full run: the built image, hardene
 - [docs/REALM_LIFECYCLE.md](docs/REALM_LIFECYCLE.md): suspension / reactivation, and why reactivation needs master credentials.
 - [docs/TOKEN_EXCHANGE.md](docs/TOKEN_EXCHANGE.md): RFC 8693 readiness (disabled by default).
 - [docs/KUBERNETES.md](docs/KUBERNETES.md): deployment, probes, secrets, hardening.
-- [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md): vulnerability baseline and the pending version decision.
+- [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md): vulnerability baseline.
+- [docs/KEYCLOAK_VERSION.md](docs/KEYCLOAK_VERSION.md): why Keycloak 26.8.3, what changes and what to test.
 
 ## CI
 
