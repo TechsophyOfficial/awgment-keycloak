@@ -323,7 +323,8 @@
       "defaultClientScopes": [
         "basic",
         "service_account",
-        "roles"
+        "roles",
+        "kc-admin-api"
       ]
     }
   ],

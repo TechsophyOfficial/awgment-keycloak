@@ -24,7 +24,7 @@ services:
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.5
+    image: quay.io/keycloak/keycloak:26.8.3
     command: ["start-dev", "--import-realm"]
     depends_on:
       postgres:

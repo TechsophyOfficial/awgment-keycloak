@@ -2,7 +2,7 @@
    so the theme works under a strict Content-Security-Policy (no inline event handlers). */
 (function () {
   "use strict";
-  var CALLS = { printRecoveryCodes: 1, downloadRecoveryCodes: 1, copyRecoveryCodes: 1 };
+  var CALLS = { printRecoveryCodes: 1, downloadRecoveryCodes: 1, copyRecoveryCodes: 1, refreshPage: 1 };
 
   document.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("[data-awgment-href],[data-awgment-submit-form],[data-awgment-submit-form-id],[data-awgment-otp-id],[data-awgment-call]") : null;

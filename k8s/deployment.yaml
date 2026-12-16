@@ -27,7 +27,7 @@ spec:
       containers:
         - name: keycloak
           # Pin an immutable tag or digest produced by CI. Never :latest.
-          image: awgment-keycloak:26.0.5-CHANGE_ME
+          image: awgment-keycloak:26.8.3-CHANGE_ME
           imagePullPolicy: IfNotPresent
           args: ["start", "--optimized"]
           ports:

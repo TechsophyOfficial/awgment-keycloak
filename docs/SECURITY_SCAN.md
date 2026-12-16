@@ -3,18 +3,20 @@
 CI runs Trivy on the built image (CRITICAL/HIGH, fixable only) and prints the report on every PR. The blocking gate
 (`fail on fixable CRITICAL`) is enabled by setting the repository variable `TRIVY_BLOCK_CRITICAL=true`.
 
-## Current baseline (Trivy 0.58, 2026-12-15, `awgment-keycloak` on `keycloak:26.0.5`)
-9 fixable CRITICAL, 107 fixable HIGH. The CRITICALs:
+## Current baseline (Trivy, 2026-12-16, `awgment-keycloak` on `keycloak:26.8.3`)
 
-| Component | Fixed in | Note |
+| Severity (fixable only) | 26.0.5 image (previous) | 26.8.3 image (current) |
 | --- | --- | --- |
-| `org.keycloak:keycloak-services` 26.0.5 (CVE-2026-18963, unauthenticated account takeover) | 26.4.15 / 26.6.6 / 26.7.2 | Needs a Keycloak upgrade; many other HIGH Keycloak CVEs share the same fix line. |
-| `org.bouncycastle:bcprov-jdk18on` 1.78.1 (2 CVEs) | 1.80.2+ / 1.85 | Bundled with Keycloak. |
-| `io.netty:netty-handler` 4.1.111 | 4.1.137 | Bundled with Keycloak. |
-| `org.freemarker:freemarker` 2.3.32 | 2.3.35 | Bundled with Keycloak. |
-| `java-21-openjdk-headless`, `ca-certificates` (OS packages) | newer UBI packages | Rebuilding on a refreshed base image picks these up. |
+| CRITICAL | 9 | **0** |
+| HIGH | 107 | **0** |
+| MEDIUM | 247 | 1 |
 
-**Decision (CTO):** the Keycloak version stays pinned at 26.0.5, so these findings are accepted for now. Consequences:
-the scan stays report-only (leave `TRIVY_BLOCK_CRITICAL` unset), the image is for internal use only and must not be exposed to the
-internet, and this baseline should be re-run whenever the pin is reviewed. If the pin ever moves, re-run `scripts/ci_smoke.sh`
-(the realm contract and live suites should be unaffected) and then turn the blocking gate on.
+Both images were scanned with the same scanner and options (`trivy image --scanners vuln --ignore-unfixed`). The previous
+CRITICAL findings were `keycloak-services` (CVE-2026-18963, unauthenticated account takeover), BouncyCastle, Netty,
+FreeMarker and stale OS packages; all are resolved by the 26.8.3 base image. The one remaining MEDIUM finding is
+`io.opentelemetry:opentelemetry-api` 1.62.0 (fixed in 1.67.0), bundled with Keycloak and not a blocker.
+
+## Policy
+- Keep the blocking gate on (`TRIVY_BLOCK_CRITICAL=true`) so any new fixable CRITICAL finding fails the build.
+- Re-run this scan, and rebuild on the newest 26.8.x patch, whenever Keycloak publishes a security release. The version
+  decision and upgrade notes are in [KEYCLOAK_VERSION.md](KEYCLOAK_VERSION.md).

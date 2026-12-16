@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# UC-KCIMG-01: immutable Keycloak 26.0.5 (Quarkus) image.
+# UC-KCIMG-01: immutable Keycloak 26.8.3 (Quarkus) image.
 # Build-time options are baked in here; runtime options (DB, hostname, proxy,
 # credentials) are injected via KC_* environment variables and never stored in the image.
 
@@ -11,7 +11,7 @@ RUN mvn -B -q dependency:go-offline
 COPY providers/branding/src ./src
 RUN mvn -B -q verify
 
-FROM quay.io/keycloak/keycloak:26.0.5 AS builder
+FROM quay.io/keycloak/keycloak:26.8.3 AS builder
 
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
@@ -28,7 +28,7 @@ RUN /opt/keycloak/bin/kc.sh build \
       --features-disabled=organization \
       --spi-login-forms--provider=awgment
 
-FROM quay.io/keycloak/keycloak:26.0.5
+FROM quay.io/keycloak/keycloak:26.8.3
 
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 

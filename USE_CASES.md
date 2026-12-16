@@ -1,7 +1,7 @@
 # Use Cases Specification: `awgment-keycloak` (`v2.0` — Keycloak 26 Implementation Contract)
 
 **Service:** `awgment-keycloak` (Multi-Tenant Identity Provider & Token Authority)  
-**Target Stack:** Keycloak 26.0.5 (Quarkus) · PostgreSQL 16 · Multi-Stage Container Image · Kubernetes / Docker Compose  
+**Target Stack:** Keycloak 26.8.3 (Quarkus) · PostgreSQL 16 · Multi-Stage Container Image · Kubernetes / Docker Compose  
 **Baseline Tag:** `legacy-v1-baseline` (`09e9319`, Keycloak 11.0.2 WildFly — archived prior to modernization)  
 **Related Specifications:**
 * [USE_CASES.md](../awgment-app-account/USE_CASES.md) (`v2.3` — `awgment-app-account` Implementation Contract, especially Section 3)
@@ -15,7 +15,7 @@
 
 | # | Control Area | Defined Guarantee & Mechanism | Explicit Failure Assumption / Boundary |
 | :--- | :--- | :--- | :--- |
-| **1** | **Immutable Quarkus 26.0.5 Build & Zero Legacy SPIs** | Multi-stage `Dockerfile` on `quay.io/keycloak/keycloak:26.0.5` executing `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`. Runs as non-root `USER 1000`. All WildFly/JBoss configs, legacy EARs, custom SMS OTP JARs, Apple social JAR, and `ts_awgment_user_register_spi.jar` (plus its embedded RSA-4096 keypair) are removed; only a minimal, zero-external-dependency, audited Keycloak 26 Jakarta EE login-forms branding resolver (`UC-THM-04`) is permitted in `/opt/keycloak/providers/` if required. | Startup uses `kc.sh start --optimized`; runtime DB/hostname/proxy flags are injected via `KC_*` environment variables, never baked into the image. |
+| **1** | **Immutable Quarkus 26.8.3 Build & Zero Legacy SPIs** | Multi-stage `Dockerfile` on `quay.io/keycloak/keycloak:26.8.3` executing `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`. Runs as non-root `USER 1000`. All WildFly/JBoss configs, legacy EARs, custom SMS OTP JARs, Apple social JAR, and `ts_awgment_user_register_spi.jar` (plus its embedded RSA-4096 keypair) are removed; only a minimal, zero-external-dependency, audited Keycloak 26 Jakarta EE login-forms branding resolver (`UC-THM-04`) is permitted in `/opt/keycloak/providers/` if required. | Startup uses `kc.sh start --optimized`; runtime DB/hostname/proxy flags are injected via `KC_*` environment variables, never baked into the image. |
 | **2** | **Platform Control Realm vs. Tenant Realm Isolation** | Separates the **Platform Control Realm** (`platform`, holding Tier 0 `awgment-platform-admin` on `awgment-account`) from **Tenant Realms** (`<tenantId>`). Tenant realms MUST NOT define `awgment-platform-admin` at realm or trusted-client level. `master` is reserved solely for bootstrap/infrastructure operations (`admin-cli` / initial setup). | Assumes `awgment-app-account` enforces `awgment.security.platform-realm` exclusivity on `/accounts/v2/tenants/**` and validates `iss` before JWKS resolution. |
 | **3** | **Keycloak 26 Realm Security Contract** | Every tenant realm complies with `KeycloakRealmContractVerifier` before `ACTIVE` admission: zero default Awgment roles/composites/groups, `1 <= accessTokenLifespan <= 300`, `duplicateEmailsAllowed = false`, `verifyEmail = true` when `registrationAllowed = true`, `internationalizationEnabled = true`, non-blank `defaultLocale`, `bruteForceProtected = true`, and `sslRequired = external` (or `all`) in production. | `awgment-app-account` (`UC-TENANT-01`, `UC-TENANT-02`, `UC-TENANT-04`) fails closed (`502`) if any realm setting drifts out of contract. |
 | **4** | **Admin-Locked Declarative User Profile** | Uses Keycloak 26 `org.keycloak.userprofile.UserProfileProvider` (`declarative-user-profile`). Locks `awgment_status`, `userId`, `awgment_sync_version`, and `locale` to `permissions.edit = ["admin"]`. Unmanaged attributes are disabled (`unmanagedAttributePolicy` omitted/`null` or `ADMIN_EDIT`) so end users cannot self-assert approval status, Snowflake IDs, or fencing versions via Account Console or User API. | Users edit `locale` through `PUT /accounts/v2/users/me`, which `RECONCILE_USER` syncs into Keycloak as admin. |
@@ -31,7 +31,7 @@
 
 | Actor / Consumer | Scope | Auth / Interaction Mechanism | Primary Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Platform Operator / DevOps** | Container, K8s & CI/CD | Build pipeline, `kc.sh`, `Secret` manifests | Builds immutable Quarkus 26.0.5 image, configures PostgreSQL 16 + SMTP + TLS proxy, validates realm templates and health probes. |
+| **Platform Operator / DevOps** | Container, K8s & CI/CD | Build pipeline, `kc.sh`, `Secret` manifests | Builds immutable Quarkus 26.8.3 image, configures PostgreSQL 16 + SMTP + TLS proxy, validates realm templates and health probes. |
 | **Platform Administrator** | `platform` realm | OIDC JWT (`awgment-platform-admin`) | Authenticates against `platform` realm to provision, retry, suspend, and reactivate tenant realms via `awgment-app-account`. |
 | **`awgment-app-account` Sync & Contract Engine** | `master` or per-realm `awgment-admin-sync` | Confidential `client_credentials` (`realm-management` least-privilege) | Executes `KeycloakRealmContractVerifier`, toggles `realm.enabled`, reconciles users/groups/roles with `awgment_sync_version` fencing, revokes sessions, and dispatches `execute-actions-email`. |
 | **Tenant Human User (`EXTERNAL_IDP` / `KEYCLOAK_LOCAL`)** | `<tenantId>` realm | OIDC Authorization Code (+ PKCE), federated SSO or local password + MFA | Authenticates via `awgment` login theme, satisfies `Verify Email` / MFA if local, completes `POST /accounts/v2/onboarding/session` if unstaged, receives localized action emails. |
@@ -170,13 +170,13 @@ flowchart LR
 
 ---
 
-### Domain 1: Quarkus 26.0.5 Container Runtime, Deployment & CI (`UC-KCIMG` — 4 Use Cases)
+### Domain 1: Quarkus 26.8.3 Container Runtime, Deployment & CI (`UC-KCIMG` — 4 Use Cases)
 
-#### `UC-KCIMG-01`: Build Immutable Quarkus 26.0.5 Container Image
+#### `UC-KCIMG-01`: Build Immutable Quarkus 26.8.3 Container Image
 * **Actor:** Platform Operator / CI Pipeline · **Artifact:** `awgment-keycloak/Dockerfile`
 * **Main Flow:**
-  1. Stage 1 (`quay.io/keycloak/keycloak:26.0.5`) copies only modernized `themes/awgment` into `/opt/keycloak/themes/awgment` (no WildFly XML, EARs, legacy SPI JARs, or private keys) and runs `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`.
-  2. Stage 2 (`quay.io/keycloak/keycloak:26.0.5`) copies `/opt/keycloak/` from Stage 1, enforces non-root `USER 1000`, sets `ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]`, and defaults `CMD ["start", "--optimized"]`.
+  1. Stage 1 (`quay.io/keycloak/keycloak:26.8.3`) copies only modernized `themes/awgment` into `/opt/keycloak/themes/awgment` (no WildFly XML, EARs, legacy SPI JARs, or private keys) and runs `/opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true --features-disabled=organization`.
+  2. Stage 2 (`quay.io/keycloak/keycloak:26.8.3`) copies `/opt/keycloak/` from Stage 1, enforces non-root `USER 1000`, sets `ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]`, and defaults `CMD ["start", "--optimized"]`.
   3. Produces a reproducible image with zero runtime build overhead and minimal attack surface.
 
 #### `UC-KCIMG-02`: Run Local Development Stack (`docker compose` + PostgreSQL 16 + Mailpit)
@@ -196,7 +196,7 @@ flowchart LR
 #### `UC-KCIMG-04`: Automated CI Build, Vulnerability Scan & Realm-Import Smoke Verification
 * **Actor:** CI Pipeline · **Artifact:** GitHub Actions / CI Workflow (replacing EOL `cimg/openjdk:11.0.11` CircleCI stub)
 * **Main Flow:**
-  1. Builds the `awgment-keycloak` Quarkus 26.0.5 Docker image and fails if any legacy WildFly/SPI/key artifact or external CDN URL is present.
+  1. Builds the `awgment-keycloak` Quarkus 26.8.3 Docker image and fails if any legacy WildFly/SPI/key artifact or external CDN URL is present.
   2. Runs container vulnerability scanning and boots an ephemeral PostgreSQL 16 + Keycloak 26 container importing sanitized realm templates.
   3. Verifies `/health/ready` (`200 OK`) and executes `KeycloakRealmContractVerifier` against the live imported tenant realm before publishing any image tag.
 
@@ -341,7 +341,7 @@ flowchart LR
 * **Main Flow:**
   1. Removes `config/standalone.xml`, `standalone/deployments/ts_awgment_user_register_spi.jar` (retiring `/internal/v1/users/create` and removing its committed RSA-4096 keypair), `ear-project-1.0.ear`, `otp-and-password-authenticator-jar-with-dependencies.jar`, `apple-social-identity-provider-1.0.2.jar`, `imports/techsophy-platform.json`, and plaintext `docker.env`.
   2. Removes non-core customer/demo themes (`mafkeycloak`, `emp360`, `playground`, `ticketing`) and broken v1 `account`/`admin`/`welcome` overrides.
-  3. Updates `README.md` and `.gitignore` to document the Quarkus 26.0.5 build, environment variables, realm contract verification, and local Mailpit runbook.
+  3. Updates `README.md` and `.gitignore` to document the Quarkus 26.8.3 build, environment variables, realm contract verification, and local Mailpit runbook.
 
 #### `UC-THM-04`: Per-Tenant Config-Driven Login Page Branding (`themes/awgment` + Realm Attributes)
 * **Actor:** Tenant / Platform Admin (configuring realm attributes) & Tenant Human User (viewing branded login page)
@@ -358,7 +358,7 @@ flowchart LR
 
 | Legacy Artifact (`awgment-keycloak`) | Reason for Decommissioning | Modernized Replacement |
 | :--- | :--- | :--- |
-| `Dockerfile` (`jboss/keycloak:11.0.2`) & `config/standalone.xml` | WildFly/JBoss 11 EOL; XML config unsupported on Quarkus 26 | Multi-stage `quay.io/keycloak/keycloak:26.0.5` (`kc.sh build` / `start --optimized`) + `KC_*` env vars |
+| `Dockerfile` (`jboss/keycloak:11.0.2`) & `config/standalone.xml` | WildFly/JBoss 11 EOL; XML config unsupported on Quarkus 26 | Multi-stage `quay.io/keycloak/keycloak:26.8.3` (`kc.sh build` / `start --optimized`) + `KC_*` env vars |
 | `standalone/deployments/ts_awgment_user_register_spi.jar` | Keycloak 6.0.1 push SPI calling retired `/internal/v1/users/create`; **embeds RSA-4096 private key in JAR** | Removed; replaced by `POST /accounts/v2/onboarding/session` JIT staging + coalesced outbox; compromised keypair retired |
 | `standalone/deployments/providers/ear-project-1.0.ear` & `otp-and-password-authenticator-jar-with-dependencies.jar` | 31 MB WildFly EAR + shaded Twilio/AWS SNS/Spring WebFlux SMS OTP SPI (EARs unsupported in Quarkus) | Removed; native Keycloak 26 TOTP / WebAuthn MFA |
 | `standalone/deployments/providers/apple-social-identity-provider-1.0.2.jar` | WildFly/Angular v1 provider SPI; `apple` not in allowlisted enterprise providers | Removed (if ever needed later, must use a Jakarta EE / KC 26 provider + verifier approval) |
