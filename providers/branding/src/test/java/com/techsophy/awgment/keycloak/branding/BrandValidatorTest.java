@@ -109,4 +109,39 @@ class BrandValidatorTest {
         AwgmentBrand b = resolve(m, new ArrayList<>());
         assertNull(b.getPrimaryColor()); assertEquals("#112233", b.getAccentColor()); assertEquals("T", b.getTitle());
     }
+
+    // ---- company sign-in policy (awgment.sso.*)
+    @Test void ssoDomainsAreNormalisedWithDefaultAlias() {
+        AwgmentBrand b = resolve(Map.of("awgment.sso.domains", " Techsophy.com, techsophy.in  techsophy.com"), new ArrayList<>());
+        assertEquals(List.of("techsophy.com", "techsophy.in"), b.getSsoDomains());
+        assertEquals("office365", b.getSsoIdpAlias());
+    }
+
+    @Test void ssoCustomAlias() {
+        AwgmentBrand b = resolve(Map.of("awgment.sso.domains", "acme.example", "awgment.sso.idpAlias", "entra-acme"), new ArrayList<>());
+        assertEquals("entra-acme", b.getSsoIdpAlias());
+    }
+
+    @Test void ssoInvalidEntryDropsWholeList() {
+        for (String bad : new String[] {"techsophy.com, \"><script>", "*.techsophy.com", "localhost", "techsophy.com/x", "a@b.com"}) {
+            List<String> rej = new ArrayList<>();
+            AwgmentBrand b = resolve(Map.of("awgment.sso.domains", bad), rej);
+            assertTrue(b.getSsoDomains().isEmpty(), bad);
+            assertNull(b.getSsoIdpAlias(), bad);
+            assertEquals(List.of("awgment.sso.domains"), rej, bad);
+        }
+    }
+
+    @Test void ssoBadAliasDisablesPolicy() {
+        List<String> rej = new ArrayList<>();
+        AwgmentBrand b = resolve(Map.of("awgment.sso.domains", "acme.example", "awgment.sso.idpAlias", "x\" onclick=1"), rej);
+        assertTrue(b.getSsoDomains().isEmpty());
+        assertEquals(List.of("awgment.sso.idpAlias"), rej);
+    }
+
+    @Test void ssoAbsentByDefault() {
+        AwgmentBrand b = resolve(Map.of(), new ArrayList<>());
+        assertTrue(b.getSsoDomains().isEmpty());
+        assertNull(b.getSsoIdpAlias());
+    }
 }

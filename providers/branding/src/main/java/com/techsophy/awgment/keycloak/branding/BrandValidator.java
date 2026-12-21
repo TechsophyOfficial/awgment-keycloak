@@ -17,6 +17,11 @@ import java.util.regex.Pattern;
 public final class BrandValidator {
 
     public static final String PREFIX = "awgment.brand.";
+    /** Company sign-in policy attributes (not branding, but resolved and rendered the same way). */
+    public static final String SSO_DOMAINS = "awgment.sso.domains", SSO_IDP_ALIAS = "awgment.sso.idpAlias";
+    static final Pattern DOMAIN = Pattern.compile("^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$");
+    static final Pattern IDP_ALIAS = Pattern.compile("^[a-z0-9][a-z0-9_-]{0,63}$");
+    static final int MAX_SSO_DOMAINS = 20;
     static final Pattern HEX = Pattern.compile("^#[0-9A-Fa-f]{6}$");
     /** Theme-relative asset path, e.g. img/tenant-logo.svg. No traversal, no scheme. */
     static final Pattern LOCAL_PATH = Pattern.compile("^img/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}$");
@@ -62,7 +67,10 @@ public final class BrandValidator {
         String subtitle = text(realmAttribute, "subtitle", MAX_LONG_TEXT, rej);
         String footer = text(realmAttribute, "footerText", MAX_LONG_TEXT, rej);
         String support = support(realmAttribute, rej);
-        return new AwgmentBrand(logo, favicon, background, primary, accent, title, subtitle, footer, support);
+        List<String> ssoDomains = ssoDomains(realmAttribute, rej);
+        String ssoIdp = ssoDomains.isEmpty() ? null : ssoIdpAlias(realmAttribute, rej);
+        if (ssoIdp == null) ssoDomains = List.of();
+        return new AwgmentBrand(logo, favicon, background, primary, accent, title, subtitle, footer, support, ssoDomains, ssoIdp);
     }
 
     // ---- individual validators -------------------------------------------------------------------------
@@ -94,6 +102,27 @@ public final class BrandValidator {
         if (httpsOrigin == null) { rej.accept(PREFIX + key, "not an https URL"); return null; }
         if (!allowedOrigins.contains(httpsOrigin)) { rej.accept(PREFIX + key, "origin not allowlisted"); return null; }
         return v;
+    }
+
+    /** Space- or comma-separated email domains; the whole list is dropped if any entry is invalid. */
+    private List<String> ssoDomains(Function<String, String> attr, BiConsumer<String, String> rej) {
+        String v = attr.apply(SSO_DOMAINS);
+        if (isBlank(v)) return List.of();
+        List<String> out = new ArrayList<>();
+        for (String raw : v.trim().toLowerCase(Locale.ROOT).split("[\\s,]+")) {
+            if (raw.isEmpty()) continue;
+            if (!DOMAIN.matcher(raw).matches()) { rej.accept(SSO_DOMAINS, "not a domain list"); return List.of(); }
+            if (!out.contains(raw)) out.add(raw);
+        }
+        if (out.size() > MAX_SSO_DOMAINS) { rej.accept(SSO_DOMAINS, "too many domains"); return List.of(); }
+        return out;
+    }
+
+    private String ssoIdpAlias(Function<String, String> attr, BiConsumer<String, String> rej) {
+        String v = attr.apply(SSO_IDP_ALIAS);
+        if (isBlank(v)) return "office365";
+        if (!IDP_ALIAS.matcher(v.trim()).matches()) { rej.accept(SSO_IDP_ALIAS, "not an identity provider alias"); return null; }
+        return v.trim();
     }
 
     private String support(Function<String, String> attr, BiConsumer<String, String> rej) {
