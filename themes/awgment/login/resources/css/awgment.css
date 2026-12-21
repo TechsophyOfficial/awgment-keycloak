@@ -1,39 +1,115 @@
-/* Awgment branding on top of keycloak.v2. Local assets only.
-   Colors are CSS custom properties so per-tenant branding (UC-THM-04) can override them. */
+/* Awgment login theme on top of keycloak.v2. Local assets only (system fonts, no web fonts).
+   Shared by every application of a company, so deliberately quiet: a plain light page, the company mark, one centred
+   card. Colors are CSS custom properties so per-tenant branding (UC-THM-04) can override them. */
 :root {
   --awgment-primary-color: #404268;
   --awgment-accent-color: #f17b7b;
   --awgment-logo-url: url("../img/awgment-logo.svg");
-  --awgment-bg-url: url("../img/awgment-bg.svg");
+  --awgment-bg-url: none;
+  --awg-ink: #1d1d1f;
+  --awg-muted: #6e6e73;
+  --awg-line: #d2d2d7;
+  --awg-page: #f5f5f7;
+  --awg-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --awg-ease: cubic-bezier(.25, .1, .25, 1);
   --pf-v5-global--primary-color--100: var(--awgment-primary-color);
   --pf-v5-global--primary-color--200: var(--awgment-primary-color);
   --pf-v5-global--link--Color: var(--awgment-primary-color);
-  --pf-v5-global--link--Color--hover: var(--awgment-accent-color);
+  --pf-v5-global--link--Color--hover: var(--awgment-primary-color);
+  --pf-v5-global--FontFamily--text: var(--awg-font);
+  --pf-v5-global--FontFamily--heading: var(--awg-font);
 }
 
-.login-pf body {
-  background: #f5f5fa var(--awgment-bg-url) no-repeat right center;
-  background-size: auto 100%;
-}
+.login-pf body { background: var(--awg-page) var(--awgment-bg-url) no-repeat right center / auto 100%; color: var(--awg-ink);
+  font-family: var(--awg-font); -webkit-font-smoothing: antialiased; }
 
-/* Brand header: Awgment logo above the realm title (keycloak.v2 renders #kc-header-wrapper). */
-.pf-v5-c-login__header #kc-header-wrapper.pf-v5-c-brand {
-  background-image: var(--awgment-logo-url);
-  background-repeat: no-repeat;
-  background-position: center top;
-  background-size: auto 56px;
-  padding-top: 68px;
-  text-align: center;
-  color: var(--awgment-primary-color) !important;
-  font-weight: 600;
-}
+/* ---------- page ---------- */
+.awg-shell { min-height: 100vh; display: flex; }
+.awg-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; }
+.awg-brand { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-bottom: 1.75rem; }
+.awg-brand-logo { width: 52px; height: 52px; border-radius: 14px; background: #fff var(--awgment-logo-url) center / 64% auto no-repeat;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .06); }
+.awg-brand-name { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; color: var(--awg-ink); }
+.awg-brand-sub { margin-top: -.45rem; max-width: 27rem; font-size: .85rem; color: var(--awg-muted); text-align: center; }
 
-.pf-v5-c-button.pf-m-primary { background-color: var(--awgment-primary-color); }
-.pf-v5-c-button.pf-m-primary:hover,
-.pf-v5-c-button.pf-m-primary:focus { background-color: var(--awgment-accent-color); }
-.pf-v5-c-form-control:focus-within { --pf-v5-c-form-control--after--BorderBottomColor: var(--awgment-primary-color); }
+/* PatternFly's full-page login layout becomes a plain column */
+.awg-stage .pf-v5-c-login, .awg-stage .pf-v5-c-login__container { display: block; min-height: 0; margin: 0 auto; padding: 0; background: none; }
+.awg-stage .pf-v5-c-login { width: 100%; max-width: none; }
+.awg-stage .pf-v5-c-login__container { width: 100%; max-width: 27rem; }
+.awg-stage .pf-v5-c-login__header { display: none; }  /* the company mark above the card replaces it */
 
-/* UC-THM-04 per-tenant copy (text is HTML-escaped server-side). */
-.awgment-subtitle { text-align: center; margin: .5rem 0 0; color: var(--awgment-primary-color); opacity: .85; }
-.awgment-footer { text-align: center; margin-top: 1rem; font-size: .85rem; color: #4d4d4d; }
+/* the card */
+.awg-stage .pf-v5-c-login__main { margin: 0; padding: 2.5rem 2.25rem 1.75rem; border: 0 !important; border-radius: 18px; background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 12px 40px rgb(0 0 0 / .06); animation: awg-in .5s var(--awg-ease) both; }
+.awg-stage .pf-v5-c-login__main > .awg-secured { padding: 0 !important; }
+.awg-stage .pf-v5-c-login__main-footer:not(:has(*)) { display: none; }
+@keyframes awg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.pf-v5-c-login__main-header { display: flex; flex-direction: column; align-items: center; gap: .75rem; padding: 0 !important; border-top: 0 !important; text-align: center; }
+.pf-v5-c-login__main-header .pf-v5-c-title { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; color: var(--awg-ink); }
+/* language switch (realms with more than one locale): a small quiet pill */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control { width: auto; min-width: 0; min-height: 0; border-radius: 999px; font-size: .78rem; background: var(--awg-page); }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control::before { border-color: transparent !important; }
+.pf-v5-c-login__main-header-utilities select { padding: .25rem 1.8rem .25rem .75rem; }
+.pf-v5-c-login__main-body { padding: 0 !important; }
+.awg-card-lead { margin: .5rem 0 1.75rem; font-size: .95rem; line-height: 1.45; color: var(--awg-muted); text-align: center; }
+
+/* Office 365 first */
+.awg-sso-btn { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; height: 2.875rem; padding: 0 1rem;
+  border-radius: 12px; background: var(--awg-ink); color: #fff !important; font-weight: 500; font-size: 1rem; text-decoration: none !important;
+  transition: background-color .2s var(--awg-ease); }
+.awg-sso-btn:hover { background: #000; }
+.awg-sso-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--awgment-primary-color) 45%, transparent); outline-offset: 2px; }
+.awg-sso-btn .awg-ms { width: 1.05rem; height: 1.05rem; flex: none; }
+.awg-sso-btn .awg-arrow { display: none; }
+.awg-sso-btn-busy { opacity: .6; pointer-events: none; }
+.awg-sso-note { margin: .6rem 0 0; font-size: .8rem; color: var(--awg-muted); text-align: center; }
+.awg-divider { display: flex; align-items: center; gap: .85rem; margin: 1.5rem 0 1.25rem; font-size: .8rem; color: var(--awg-muted); }
+.awg-divider::before, .awg-divider::after { content: ""; flex: 1; height: 1px; background: #e8e8ed; }
+
+/* email form */
+.pf-v5-c-form__label-text { font-size: .8rem; font-weight: 500; color: var(--awg-ink); }
+.pf-v5-c-form-control { min-height: 2.875rem; border-radius: 12px; background: #fff; transition: box-shadow .2s var(--awg-ease); }
+.pf-v5-c-form-control::before { border: 1px solid var(--awg-line) !important; border-radius: 12px; transition: border-color .2s var(--awg-ease); }
+.pf-v5-c-form-control::after { border: 0 !important; }
+.pf-v5-c-form-control input { font-size: 1rem; }
+.pf-v5-c-form-control:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--awgment-primary-color) 14%, transparent); }
+.pf-v5-c-form-control:focus-within::before { border-color: var(--awgment-primary-color) !important; }
+.pf-v5-c-form-control input:focus, .pf-v5-c-form-control select:focus { outline: none; }
+.pf-v5-c-form-control.pf-m-error::before { border-color: #d70015 !important; }
+.pf-v5-c-input-group { gap: .5rem; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control { min-height: 2.875rem; border-radius: 12px; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after { border-radius: 12px; border-color: var(--awg-line); }
+.pf-v5-c-helper-text__item-text a { font-size: .8rem; }
+
+.pf-v5-c-login__main .pf-v5-c-button { border-radius: 12px; transition: background-color .2s var(--awg-ease), box-shadow .2s var(--awg-ease); }
+.pf-v5-c-login__main .pf-v5-c-button.pf-m-primary { min-height: 2.875rem; font-size: 1rem; font-weight: 500; background-color: var(--awgment-primary-color); }
+.pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:hover, .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:focus { background-color: color-mix(in srgb, var(--awgment-primary-color) 85%, #000); }
+/* with Office 365 above it, the email sign-in is the secondary action */
+.awg-has-sso #kc-login.pf-v5-c-button.pf-m-primary { background: var(--awg-page); color: var(--awg-ink); }
+.awg-has-sso #kc-login.pf-v5-c-button.pf-m-primary:hover { background: #e8e8ed; }
+
+/* other identity providers (not the company one) */
+#kc-social-providers .pf-v5-c-button, #kc-social-providers a { border-radius: 12px; }
+
+.awg-secured { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 2rem 0 0; font-size: .75rem; color: #86868b; }
+.awg-secured-dot { width: 5px; height: 5px; border-radius: 50%; background: #34c759; }
+
+/* UC-THM-04 per-tenant footer */
+.awgment-footer { text-align: center; margin-top: 1.25rem; font-size: .8rem; color: var(--awg-muted); }
 .awgment-footer a { margin-left: .75rem; }
+
+/* Company sign-in policy nudge (login.ftl, js/awgment.js) */
+.awgment-sso-nudge { margin-top: 1rem; padding: 1rem; border-radius: 12px; background: var(--awg-page); }
+.awgment-sso-nudge p { margin: 0 0 .85rem; color: var(--awg-ink); font-size: .9rem; line-height: 1.45; }
+.awgment-sso-nudge .pf-v5-c-button { background: var(--awg-ink) !important; }
+.awgment-sso-nudge:not([hidden]) { animation: awg-in .35s var(--awg-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-pf *, .login-pf *::before, .login-pf *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 639px) {
+  .awg-stage { justify-content: flex-start; padding-top: 2.5rem; }
+  .awg-stage .pf-v5-c-login__main { padding: 2rem 1.4rem 1.5rem; }
+  .pf-v5-c-login__main-header .pf-v5-c-title { font-size: 1.5rem; }
+}

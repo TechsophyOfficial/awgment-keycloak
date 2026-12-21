@@ -152,6 +152,12 @@
 </head>
 
 <body id="keycloak-bg" class="${properties.kcBodyClass!}" data-page-id="login-${pageId}">
+<#assign companyName = brand.title!((realm.displayName!"")?has_content?then(realm.displayName, realm.name))>
+<div class="awg-shell">
+  <#-- Shared by every application of a company, so deliberately plain: the company mark above one centred card.
+       Nothing app- or product-specific here; the card names the application that asked for the sign-in. -->
+  <div class="awg-stage">
+  <div class="awg-brand"><span class="awg-brand-logo" aria-hidden="true"></span><span class="awg-brand-name">${companyName}</span><#if brand.subtitle??><span class="awg-brand-sub">${brand.subtitle}</span></#if></div>
 <div class="${properties.kcLogin!}">
   <div class="${properties.kcLoginContainer!}">
     <header id="kc-header" class="pf-v5-c-login__header">
@@ -285,6 +291,7 @@
         <div class="${properties.kcLoginMainFooter!}">
             <@loginFooter.content/>
         </div>
+        <p class="awg-secured"><span class="awg-secured-dot" aria-hidden="true"></span>${msg("awgmentSecured")}</p>
     </main>
 
     <#if brand.footerText?? || brand.supportUrl??>
@@ -293,6 +300,8 @@
       <#if brand.supportUrl??><a href="${brand.supportUrl}" target="_blank" rel="noopener noreferrer">${msg("awgmentSupportLink")}</a></#if>
     </footer>
     </#if>
+  </div>
+</div>
   </div>
 </div>
 </body>
