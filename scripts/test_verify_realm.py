@@ -39,6 +39,16 @@ class T(unittest.TestCase):
     def test_service_client_standard_flow(self): self.bad(lambda r: client(r, "awgment-service-client").update(standardFlowEnabled=True))
     def test_full_scope(self): self.bad(lambda r: client(r, 'awgment-service-client').update(fullScopeAllowed=True))
     def test_service_scope_mapping(self): self.bad(lambda r: r['clientScopeMappings']['awgment-account'].pop())
+    # --- techsophy PPM clients
+    def test_ppm_web_direct_grants(self): self.bad(lambda r: client(r, "ppm-web").update(directAccessGrantsEnabled=True))
+    def test_ppm_web_no_pkce(self): self.bad(lambda r: client(r, "ppm-web").update(attributes={}))
+    def test_ppm_web_full_scope(self): self.bad(lambda r: client(r, "ppm-web").update(fullScopeAllowed=True))
+    def test_ppm_web_no_audience(self): self.bad(lambda r: client(r, "ppm-web").update(protocolMappers=[]))
+    def test_ppm_web_wildcard_redirect(self): self.bad(lambda r: client(r, "ppm-web").update(redirectUris=["*"]))
+    def test_ppm_sync_extra_role(self):
+        def f(r): next(u for u in r["users"] if u["serviceAccountClientId"] == "ppm-admin-sync")["clientRoles"]["realm-management"].append("manage-realm")
+        self.bad(f)
+    def test_ppm_sync_standard_flow(self): self.bad(lambda r: client(r, "ppm-admin-sync").update(standardFlowEnabled=True))
     # --- identity providers / broker flow
     def with_idps(self, *specs):
         import render_idp

@@ -1,0 +1,20 @@
+# LAN access for local testing: Keycloak over HTTPS at KC_PUBLIC_URL (e.g. https://<lan-ip>:18443).
+# Enable with COMPOSE_FILE=docker-compose.yml:docker-compose.lan.yml in .env; remove that line to go back to localhost.
+# certs/tls.crt + certs/tls.key: from ../ppm/scripts/intranet-cert.sh <lan-ip> (git-ignored).
+# Realms already imported keep their redirect URIs: apply the LAN ones with ../ppm/scripts/lan_access.py.
+services:
+  keycloak:
+    environment:
+      KC_HOSTNAME: ${KC_PUBLIC_URL:?set KC_PUBLIC_URL in .env, e.g. https://<lan-ip>:18443}
+      KC_DEV_BASE_URL: ${KC_PUBLIC_URL}
+      KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/certs/tls.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/certs/tls.key
+      # Keep the health/metrics port (9000) on plain HTTP so the healthcheck works.
+      KC_HTTP_MANAGEMENT_SCHEME: http
+      PPM_WEB_REDIRECT_URI: ${PPM_PUBLIC_URL:?set PPM_PUBLIC_URL in .env, e.g. https://<lan-ip>:8443}/*
+      PPM_WEB_POST_LOGOUT_REDIRECT_URI: ${PPM_PUBLIC_URL}/*
+      PPM_WEB_ORIGIN: ${PPM_PUBLIC_URL}
+    ports:
+      - "${KEYCLOAK_HTTPS_PORT:-18443}:8443"
+    volumes:
+      - ./certs:/opt/keycloak/conf/certs:ro

@@ -326,6 +326,81 @@
         "roles",
         "kc-admin-api"
       ]
+    },
+    {
+      "clientId": "ppm-web",
+      "name": "PPM",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "${PPM_WEB_REDIRECT_URI:http://localhost:5180/*}"
+      ],
+      "webOrigins": [
+        "${PPM_WEB_ORIGIN:http://localhost:5180}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PPM_WEB_POST_LOGOUT_REDIRECT_URI:http://localhost:5180/*}"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "web-origins",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "ppm-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ppm-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "identity_provider",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "identity_provider",
+            "claim.name": "identity_provider",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ppm-admin-sync",
+      "name": "techsophy PPM user provisioning",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PPM_ADMIN_SYNC_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "basic",
+        "service_account",
+        "roles",
+        "kc-admin-api"
+      ]
     }
   ],
   "clientScopeMappings": {
@@ -369,6 +444,14 @@
           "view-clients",
           "manage-clients",
           "view-identity-providers"
+        ]
+      },
+      {
+        "client": "ppm-admin-sync",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users"
         ]
       }
     ]
@@ -415,6 +498,18 @@
           "view-clients",
           "manage-clients",
           "view-identity-providers"
+        ]
+      }
+    },
+    {
+      "username": "service-account-ppm-admin-sync",
+      "enabled": true,
+      "serviceAccountClientId": "ppm-admin-sync",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
         ]
       }
     }

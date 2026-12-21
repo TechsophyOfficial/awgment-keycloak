@@ -22,3 +22,6 @@ node_modules/
 __pycache__/
 *.pyc
 providers/*/target/
+
+# Local HTTPS certificate for LAN access (docker-compose.lan.yml)
+certs/

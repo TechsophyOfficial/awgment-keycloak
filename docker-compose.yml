@@ -54,6 +54,11 @@ services:
       # Where awgment-web may redirect after login (dev default: local SPA on :3000)
       AWGMENT_WEB_REDIRECT_URI: ${AWGMENT_WEB_REDIRECT_URI:-http://localhost:3000/*}
       AWGMENT_WEB_ORIGIN: ${AWGMENT_WEB_ORIGIN:-http://localhost:3000}
+      # techsophy PPM (ppm-web SPA + ppm-admin-sync provisioning client) in every tenant realm
+      PPM_WEB_REDIRECT_URI: ${PPM_WEB_REDIRECT_URI:-http://localhost:5180/*}
+      PPM_WEB_POST_LOGOUT_REDIRECT_URI: ${PPM_WEB_POST_LOGOUT_REDIRECT_URI:-http://localhost:5180/*}
+      PPM_WEB_ORIGIN: ${PPM_WEB_ORIGIN:-http://localhost:5180}
+      PPM_ADMIN_SYNC_SECRET: ${PPM_ADMIN_SYNC_SECRET:?set in .env}
       KC_SPI_LOGIN_FORMS__PROVIDER: awgment
       AWGMENT_BRAND_ALLOWED_ORIGINS: ${AWGMENT_BRAND_ALLOWED_ORIGINS:-}
       KC_SMTP_HOST: mailpit

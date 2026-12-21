@@ -43,6 +43,7 @@ All runtime configuration is `KC_*` environment variables; nothing environment-s
 | `POSTGRES_*`, `KC_BOOTSTRAP_ADMIN_*` | Database and bootstrap admin credentials (dev placeholders in `.env.example`). |
 | `AWGMENT_SERVICE_CLIENT_SECRET`, `AWGMENT_ADMIN_SYNC_SECRET` | Secrets of the two confidential clients, substituted into realm imports. |
 | `AWGMENT_WEB_REDIRECT_URI`, `AWGMENT_WEB_ORIGIN` | Where `awgment-web` may redirect after login / its CORS origin. No wildcards allowed in production. |
+| `PPM_WEB_REDIRECT_URI`, `PPM_WEB_POST_LOGOUT_REDIRECT_URI`, `PPM_WEB_ORIGIN`, `PPM_ADMIN_SYNC_SECRET` | techsophy PPM clients in every tenant realm: `ppm-web` (SPA, PKCE, `aud=ppm-api`) and `ppm-admin-sync` (manage/view/query users only). See [docs/PPM_INTEGRATION.md](docs/PPM_INTEGRATION.md). |
 | `AWGMENT_BRAND_ALLOWED_ORIGINS` | https origins tenant branding assets may load from (also placed in realm CSP `img-src`). |
 | `MOCK_ENTRA_*` | Dev-only mock IdP. |
 | `KC_HOSTNAME`, `KC_PROXY_HEADERS` | Public URL and proxy mode (see [docs/KUBERNETES.md](docs/KUBERNETES.md)). |

@@ -15,7 +15,9 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "${MOCK_ENTRA_BROKER_REDIRECT_URI:http://localhost:8080/realms/acme/broker/mock-entra/endpoint}"
+        "${MOCK_ENTRA_BROKER_REDIRECT_URI:http://localhost:8080/realms/acme/broker/mock-entra/endpoint}",
+        "${KC_DEV_BASE_URL:http://localhost:8080}/realms/techsophy/broker/office365/endpoint",
+        "${KC_DEV_BASE_URL:http://localhost:8080}/realms/globex/broker/office365/endpoint"
       ],
       "webOrigins": [
         "+"

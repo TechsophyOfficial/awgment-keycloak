@@ -126,6 +126,27 @@ def verify(r, kind, live=False):
                 need(not (granted & forbidden), f"awgment-admin-sync holds forbidden roles {granted & forbidden}")
                 need(not u.get("clientRoles", {}).get("awgment-account"), "awgment-admin-sync must hold no awgment-* roles")
         need(r.get("loginTheme") == "awgment" and r.get("emailTheme") == "awgment", "loginTheme/emailTheme must be awgment")
+        # techsophy PPM clients (optional per realm; checked when present)
+        pweb = clients.get("ppm-web")
+        if pweb:
+            need(pweb.get("publicClient") is True and pweb.get("standardFlowEnabled") is True, "ppm-web: public client with standard flow required")
+            need(pweb.get("directAccessGrantsEnabled") is False and pweb.get("implicitFlowEnabled") is not True, "ppm-web: direct grants / implicit flow must be disabled")
+            need(pweb.get("attributes", {}).get("pkce.code.challenge.method") == "S256", "ppm-web: PKCE S256 required")
+            need(pweb.get("fullScopeAllowed") is False, "ppm-web: fullScopeAllowed must be false")
+            need(any(m["protocolMapper"] == "oidc-audience-mapper" and m["config"].get("included.custom.audience") == "ppm-api"
+                     for m in pweb.get("protocolMappers", [])), "ppm-web lacks aud=ppm-api mapper")
+            need("basic" in pweb.get("defaultClientScopes", []), "ppm-web: 'basic' scope required (emits sub)")
+        psync = clients.get("ppm-admin-sync")
+        if psync:
+            need(psync.get("serviceAccountsEnabled") is True and psync.get("publicClient") is False, "ppm-admin-sync must be a confidential service-account client")
+            need(psync.get("standardFlowEnabled") is False and psync.get("directAccessGrantsEnabled") is False, "ppm-admin-sync: interactive flows must be disabled")
+            need(psync.get("fullScopeAllowed") is False, "ppm-admin-sync: fullScopeAllowed must be false")
+            allowed = {"manage-users", "view-users", "query-users"}
+            for u in r.get("users", []):
+                if u.get("serviceAccountClientId") == "ppm-admin-sync":
+                    granted = set(u.get("clientRoles", {}).get("realm-management", []))
+                    need(granted <= allowed, f"ppm-admin-sync may hold only {sorted(allowed)}, has {sorted(granted - allowed)}")
+                    need(set(u.get("clientRoles", {})) <= {"realm-management"} and not u.get("realmRoles"), "ppm-admin-sync must hold no other roles")
 
     # Identity providers & broker flow (tenant realms)
     if kind == "tenant": verify_idps(r, v)
